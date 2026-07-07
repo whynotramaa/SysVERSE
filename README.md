@@ -7,8 +7,6 @@ System design practice tool. React + Vite + TypeScript + ReactFlow + Tailwind on
 - `client/` — Vite front end (port 5173)
 - `server/` — Express API (port 4000)
 
-## Setup
-
 ### Server
 
 ```bash
