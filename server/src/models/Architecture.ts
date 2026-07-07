@@ -19,6 +19,7 @@ export interface IArchitecture extends Document {
     target: string;
     sourceHandle: string | null;
     targetHandle: string | null;
+    animated?: boolean;
     data?: {
       protocol: any;
       pattern: any;
@@ -49,6 +50,7 @@ const edgeSchema = new Schema({
   target: { type: String, required: true },
   sourceHandle: { type: String, default: null },
   targetHandle: { type: String, default: null },
+  animated: { type: Boolean, default: false },
   data: {
     protocol: { type: Schema.Types.Mixed, default: null },
     pattern: { type: Schema.Types.Mixed, default: null },

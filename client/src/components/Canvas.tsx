@@ -37,6 +37,7 @@ interface CanvasInnerProps {
   setEdges: React.Dispatch<React.SetStateAction<SystemEdge[]>>;
   setHasUnsavedChanges: (val: boolean) => void;
   onSelectNode: (node: ISystemNode | null) => void;
+  onSelectEdge: (edgeId: string | null) => void;
   selectedNodeId: string | null;
 }
 
@@ -49,6 +50,7 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
   setEdges,
   setHasUnsavedChanges,
   onSelectNode,
+  onSelectEdge,
   selectedNodeId,
 }) => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
@@ -95,20 +97,31 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
       setHasUnsavedChanges(true);
       // Select the newly dropped node
       onSelectNode(newNode);
+      onSelectEdge(null);
     },
-    [screenToFlowPosition, setNodes, setHasUnsavedChanges, onSelectNode]
+    [screenToFlowPosition, setNodes, setHasUnsavedChanges, onSelectNode, onSelectEdge]
   );
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: any) => {
       onSelectNode(node as ISystemNode);
+      onSelectEdge(null);
     },
-    [onSelectNode]
+    [onSelectNode, onSelectEdge]
+  );
+
+  const handleEdgeClick = useCallback(
+    (_event: React.MouseEvent, edge: any) => {
+      onSelectEdge(edge.id);
+      onSelectNode(null);
+    },
+    [onSelectEdge, onSelectNode]
   );
 
   const handlePaneClick = useCallback(() => {
     onSelectNode(null);
-  }, [onSelectNode]);
+    onSelectEdge(null);
+  }, [onSelectNode, onSelectEdge]);
 
   // Handle deletions via Delete/Backspace
   const handleNodesChange = useCallback(
@@ -180,6 +193,7 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
         onEdgesChange: handleEdgesChange,
         onConnect: handleConnect,
         onNodeClick: handleNodeClick,
+        onEdgeClick: handleEdgeClick,
         onPaneClick: handlePaneClick,
         nodeTypes: nodeTypes,
         defaultEdgeOptions: defaultEdgeOptions,
@@ -214,8 +228,9 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
   );
 };
 
-interface CanvasProps extends Omit<CanvasInnerProps, 'onSelectNode' | 'selectedNodeId'> {
+interface CanvasProps extends Omit<CanvasInnerProps, 'onSelectNode' | 'onSelectEdge' | 'selectedNodeId'> {
   onSelectNode: (node: ISystemNode | null) => void;
+  onSelectEdge: (edgeId: string | null) => void;
   selectedNodeId: string | null;
 }
 

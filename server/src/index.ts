@@ -17,7 +17,14 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 // Middlewares
 app.use(cors({
-  origin: CLIENT_URL,
+  // Allow the configured client plus any localhost port (Vite may fall back to 5174+)
+  origin: (origin, callback) => {
+    if (!origin || origin === CLIENT_URL || /^http:\/\/localhost:\d+$/.test(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
 }));
 app.use(express.json());

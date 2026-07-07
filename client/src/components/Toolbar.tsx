@@ -7,9 +7,12 @@ interface ToolbarProps {
   onSave: () => void;
   onNew: () => void;
   onExport: () => void;
+  onSimulate: () => void;
   isSaving: boolean;
+  isSimulating: boolean;
   saveMessage: string | null;
   hasUnsavedChanges: boolean;
+  monthlyCostEstimate: number | null;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -18,9 +21,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onSave,
   onNew,
   onExport,
+  onSimulate,
   isSaving,
+  isSimulating,
   saveMessage,
-  hasUnsavedChanges
+  hasUnsavedChanges,
+  monthlyCostEstimate,
 }) => {
   const { user, logout } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
@@ -52,8 +58,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   return React.createElement(
     'header',
     { className: 'h-14 bg-[#111111] border-b border-[#1f1f1f] px-6 flex items-center justify-between font-sans shrink-0' },
-    
-    // Left side: Title and Save status indicator
     React.createElement(
       'div',
       { className: 'flex items-center gap-4' },
@@ -76,8 +80,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             title,
             hasUnsavedChanges && React.createElement('span', { className: 'w-1.5 h-1.5 rounded-full bg-[#6366f1]', title: 'Unsaved changes' })
           ),
-
-      // Save confirmation indicator
       React.createElement(
         'div',
         {
@@ -87,13 +89,31 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         },
         React.createElement('span', { className: 'w-1.5 h-1.5 rounded-full bg-[#22c55e] animate-ping' }),
         saveMessage || 'Saved'
+      ),
+      monthlyCostEstimate !== null && monthlyCostEstimate > 0 && React.createElement(
+        'div',
+        { className: 'flex items-center gap-1.5 bg-[#6366f1]/10 border border-[#6366f1]/20 px-2.5 py-1 rounded text-[11px] font-mono text-[#6366f1]' },
+        `~$${monthlyCostEstimate.toFixed(0)}/mo`
       )
     ),
-
-    // Right side: Toolbar actions & User session
     React.createElement(
       'div',
-      { className: 'flex items-center gap-3' },
+      { className: 'flex items-center gap-2' },
+      React.createElement(
+        'button',
+        {
+          onClick: onSimulate,
+          disabled: isSimulating,
+          className: `bg-transparent hover:bg-[#22c55e]/10 border rounded px-3 py-1.5 text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 font-sans ${
+            isSimulating
+              ? 'text-[#22c55e] border-[#22c55e]/30 animate-pulse'
+              : 'text-[#666666] hover:text-[#22c55e] border-[#2a2a2a] hover:border-[#22c55e]/30'
+          }`
+        },
+        isSimulating && React.createElement('div', { className: 'w-3 h-3 border-2 border-[#22c55e] border-t-transparent rounded-full animate-spin' }),
+        isSimulating ? 'Running...' : '▶ Simulate'
+      ),
+
       React.createElement(
         'button',
         {
@@ -120,11 +140,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         },
         'Export JSON'
       ),
-
-      // Separator
       React.createElement('div', { className: 'w-px h-5 bg-[#1f1f1f] mx-1' }),
-
-      // User info & Logout
       React.createElement(
         'div',
         { className: 'flex items-center gap-3' },

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Trash } from 'phosphor-react';
 import { NODE_TYPES_LIST } from '../constants/nodeTypes';
 import { ArchitectureSummary, NodeType } from '../types';
+import { ArchitectureCostReport } from '../constants/pricing';
+import CostSreSidebar from './CostSreSidebar';
 
 interface SidebarProps {
   savedArchitectures: ArchitectureSummary[];
@@ -9,6 +11,13 @@ interface SidebarProps {
   hasUnsavedChanges: boolean;
   onLoadArchitecture: (id: string) => void;
   onDeleteArchitecture: (id: string) => void;
+  costReport: ArchitectureCostReport;
+  dau: number;
+  requestsPerUser: number;
+  payloadSizeKB: number;
+  onDauChange: (val: number) => void;
+  onRequestsPerUserChange: (val: number) => void;
+  onPayloadSizeKBChange: (val: number) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -16,9 +25,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentId,
   hasUnsavedChanges,
   onLoadArchitecture,
-  onDeleteArchitecture
+  onDeleteArchitecture,
+  costReport,
+  dau,
+  requestsPerUser,
+  payloadSizeKB,
+  onDauChange,
+  onRequestsPerUserChange,
+  onPayloadSizeKBChange,
 }) => {
-  const [activeTab, setActiveTab] = useState<'components' | 'saved'>('components');
+  const [activeTab, setActiveTab] = useState<'components' | 'saved' | 'sre'>('components');
 
   const onDragStart = (event: React.DragEvent, nodeType: NodeType) => {
     event.dataTransfer.setData('application/reactflow', nodeType);
@@ -44,38 +60,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onLoadArchitecture(id);
   };
 
+  const renderTabButton = (tab: typeof activeTab, label: string) =>
+    React.createElement(
+      'button',
+      {
+        onClick: () => setActiveTab(tab),
+        className: `flex-1 text-[10px] font-semibold tracking-wider uppercase transition-colors font-sans px-1 ${
+          activeTab === tab
+            ? 'text-[#6366f1] border-b border-[#6366f1] bg-[#161616]/30'
+            : 'text-[#666666] hover:text-[#e5e5e5]'
+        }`
+      },
+      label
+    );
+
   return React.createElement(
     'aside',
     { className: 'w-[220px] bg-[#111111] border-r border-[#1f1f1f] flex flex-col h-full font-sans select-none shrink-0' },
     
-    // Tab Headers
+    // Tab Headers (3 tabs)
     React.createElement(
       'div',
       { className: 'flex border-b border-[#1f1f1f] h-10 shrink-0' },
-      React.createElement(
-        'button',
-        {
-          onClick: () => setActiveTab('components'),
-          className: `flex-1 text-xs font-semibold tracking-wider uppercase transition-colors font-sans ${
-            activeTab === 'components'
-              ? 'text-[#6366f1] border-b border-[#6366f1] bg-[#161616]/30'
-              : 'text-[#666666] hover:text-[#e5e5e5]'
-          }`
-        },
-        'Nodes'
-      ),
-      React.createElement(
-        'button',
-        {
-          onClick: () => setActiveTab('saved'),
-          className: `flex-1 text-xs font-semibold tracking-wider uppercase transition-colors font-sans ${
-            activeTab === 'saved'
-              ? 'text-[#6366f1] border-b border-[#6366f1] bg-[#161616]/30'
-              : 'text-[#666666] hover:text-[#e5e5e5]'
-          }`
-        },
-        `Saved (${savedArchitectures.length})`
-      )
+      renderTabButton('components', 'Nodes'),
+      renderTabButton('saved', `Saved`),
+      renderTabButton('sre', 'SRE')
     ),
 
     // Scrollable Sidebar Content
@@ -118,7 +127,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               );
             })
           )
-        : // --- Tab 2: Saved Architectures List ---
+        : activeTab === 'saved'
+        ? // --- Tab 2: Saved Architectures List ---
           React.createElement(
             'div',
             { className: 'space-y-2' },
@@ -179,6 +189,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   );
                 })
           )
+        : // --- Tab 3: SRE & Costs ---
+          React.createElement(CostSreSidebar, {
+            costReport: costReport,
+            dau: dau,
+            requestsPerUser: requestsPerUser,
+            payloadSizeKB: payloadSizeKB,
+            onDauChange: onDauChange,
+            onRequestsPerUserChange: onRequestsPerUserChange,
+            onPayloadSizeKBChange: onPayloadSizeKBChange,
+          })
     )
   );
 };

@@ -104,7 +104,8 @@ export function useArchitecture() {
       setCurrentId(data._id);
       setTitle(data.title);
       setNodes(data.nodes || []);
-      setEdges(data.edges || []);
+      // Re-derive ReactFlow's top-level animated flag from persisted edge data
+      setEdges((data.edges || []).map((e) => ({ ...e, animated: !!e.data?.animated })));
       setHasUnsavedChanges(false);
     } catch (err: any) {
       console.error('Error loading architecture:', err);
