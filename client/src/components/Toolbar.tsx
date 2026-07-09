@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Play, FloppyDisk, DownloadSimple, FilePlus, PencilSimple, SignOut, CheckCircle, Coins } from 'phosphor-react';
 import { useAuth } from '../hooks/useAuth';
+import { Wordmark } from './brand/Logo';
+import { ThemeToggle } from './ThemeToggle';
 
 interface ToolbarProps {
   title: string;
@@ -46,119 +50,141 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleBlur();
-    }
+    if (e.key === 'Enter') handleBlur();
     if (e.key === 'Escape') {
       setLocalTitle(title);
       setIsEditing(false);
     }
   };
 
-  return React.createElement(
-    'header',
-    { className: 'h-14 bg-[#111111] border-b border-[#1f1f1f] px-6 flex items-center justify-between font-sans shrink-0' },
-    React.createElement(
-      'div',
-      { className: 'flex items-center gap-4' },
-      isEditing
-        ? React.createElement('input', {
-            type: 'text',
-            value: localTitle,
-            onChange: (e) => setLocalTitle(e.target.value),
-            onBlur: handleBlur,
-            onKeyDown: handleKeyDown,
-            autoFocus: true,
-            className: 'bg-[#161616] border border-[#6366f1] text-[#e5e5e5] text-lg font-semibold px-2 py-0.5 rounded focus:outline-none w-64 font-sans'
-          })
-        : React.createElement(
-            'h1',
-            {
-              onClick: () => setIsEditing(true),
-              className: 'text-lg font-semibold text-[#e5e5e5] cursor-pointer hover:bg-[#161616] px-2 py-0.5 rounded border border-transparent hover:border-[#2a2a2a] transition-all flex items-center gap-2 font-sans'
-            },
-            title,
-            hasUnsavedChanges && React.createElement('span', { className: 'w-1.5 h-1.5 rounded-full bg-[#6366f1]', title: 'Unsaved changes' })
-          ),
-      React.createElement(
-        'div',
-        {
-          className: `text-xs text-[#22c55e] font-mono transition-opacity duration-500 flex items-center gap-1.5 ${
-            saveMessage ? 'opacity-100' : 'opacity-0'
-          }`
-        },
-        React.createElement('span', { className: 'w-1.5 h-1.5 rounded-full bg-[#22c55e] animate-ping' }),
-        saveMessage || 'Saved'
-      ),
-      monthlyCostEstimate !== null && monthlyCostEstimate > 0 && React.createElement(
-        'div',
-        { className: 'flex items-center gap-1.5 bg-[#6366f1]/10 border border-[#6366f1]/20 px-2.5 py-1 rounded text-[11px] font-mono text-[#6366f1]' },
-        `~$${monthlyCostEstimate.toFixed(0)}/mo`
-      )
-    ),
-    React.createElement(
-      'div',
-      { className: 'flex items-center gap-2' },
-      React.createElement(
-        'button',
-        {
-          onClick: onSimulate,
-          disabled: isSimulating,
-          className: `bg-transparent hover:bg-[#22c55e]/10 border rounded px-3 py-1.5 text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 font-sans ${
-            isSimulating
-              ? 'text-[#22c55e] border-[#22c55e]/30 animate-pulse'
-              : 'text-[#666666] hover:text-[#22c55e] border-[#2a2a2a] hover:border-[#22c55e]/30'
-          }`
-        },
-        isSimulating && React.createElement('div', { className: 'w-3 h-3 border-2 border-[#22c55e] border-t-transparent rounded-full animate-spin' }),
-        isSimulating ? 'Running...' : '▶ Simulate'
-      ),
+  return (
+    <header className="h-16 bg-panel border-b-2 border-ink/10 px-5 flex items-center justify-between shrink-0 gap-4">
+      {/* Brand + document title */}
+      <div className="flex items-center gap-5 min-w-0">
+        <Wordmark size="sm" />
+        <span className="w-px h-6 bg-line" />
 
-      React.createElement(
-        'button',
-        {
-          onClick: onNew,
-          className: 'bg-transparent hover:bg-[#161616] text-[#666666] hover:text-[#e5e5e5] border border-[#2a2a2a] rounded px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all font-sans'
-        },
-        'New'
-      ),
-      React.createElement(
-        'button',
-        {
-          onClick: onSave,
-          disabled: isSaving,
-          className: 'bg-[#6366f1] hover:bg-[#4f46e5] text-white rounded px-4 py-1.5 text-xs font-semibold tracking-wide transition-all disabled:opacity-50 flex items-center gap-2 font-sans'
-        },
-        isSaving && React.createElement('div', { className: 'w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin' }),
-        isSaving ? 'Saving...' : 'Save'
-      ),
-      React.createElement(
-        'button',
-        {
-          onClick: onExport,
-          className: 'bg-transparent hover:bg-[#161616] text-[#666666] hover:text-[#e5e5e5] border border-[#2a2a2a] rounded px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all font-sans'
-        },
-        'Export JSON'
-      ),
-      React.createElement('div', { className: 'w-px h-5 bg-[#1f1f1f] mx-1' }),
-      React.createElement(
-        'div',
-        { className: 'flex items-center gap-3' },
-        React.createElement(
-          'span',
-          { className: 'text-xs text-[#666666] font-mono hidden sm:inline' },
-          user?.name || user?.email
-        ),
-        React.createElement(
-          'button',
-          {
-            onClick: logout,
-            className: 'bg-transparent hover:bg-red-500/10 text-[#666666] hover:text-red-500 border border-[#1f1f1f] hover:border-red-500/20 rounded px-3 py-1.5 text-xs font-semibold transition-all font-sans'
-          },
-          'Logout'
-        )
-      )
-    )
+        {isEditing ? (
+          <input
+            type="text"
+            value={localTitle}
+            onChange={(e) => setLocalTitle(e.target.value)}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            autoFocus
+            className="bg-card border-2 border-ink rounded-lg text-ink text-sm font-semibold px-3 py-1.5 focus:outline-none w-64 shadow-press-xs"
+          />
+        ) : (
+          <button
+            onClick={() => setIsEditing(true)}
+            className="group flex items-center gap-2 text-sm font-semibold text-ink px-3 py-1.5 rounded-lg border-2 border-transparent hover:border-ink/15 hover:bg-card transition-all duration-200 min-w-0"
+            title="Rename architecture"
+          >
+            <span className="truncate max-w-[220px]">{title}</span>
+            <PencilSimple
+              size={13}
+              className="text-faint opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+            />
+            {hasUnsavedChanges && (
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-accent shrink-0 animate-blink"
+                title="Unsaved changes"
+              />
+            )}
+          </button>
+        )}
+
+        {/* Save confirmation */}
+        <span
+          className={`flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-success transition-all duration-500 ${
+            saveMessage ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
+          }`}
+        >
+          <CheckCircle size={13} weight="fill" />
+          {saveMessage || 'Saved'}
+        </span>
+
+        {monthlyCostEstimate !== null && monthlyCostEstimate > 0 && (
+          <span className="hidden lg:inline-flex items-center gap-1.5 bg-ink text-paper rounded-lg px-3 py-1.5 font-mono text-[11px] tracking-wide shadow-press-accent-sm">
+            ~${monthlyCostEstimate.toFixed(0)}
+            <span className="text-paper/50">/mo</span>
+          </span>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        <button
+          onClick={onSimulate}
+          disabled={isSimulating}
+          className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-semibold transition-all duration-200 ease-out-expo ${
+            isSimulating
+              ? 'border-success bg-success/10 text-success'
+              : 'border-ink/15 text-ink-soft hover:border-success hover:text-success hover:bg-success/5'
+          }`}
+        >
+          {isSimulating ? (
+            <span className="w-3 h-3 border-2 border-success border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <Play size={13} weight="fill" />
+          )}
+          {isSimulating ? 'Tracing…' : 'Simulate'}
+        </button>
+
+        <button
+          onClick={onNew}
+          className="inline-flex items-center gap-2 rounded-xl border-2 border-ink/15 px-4 py-2 text-xs font-semibold text-ink-soft hover:border-ink hover:text-ink hover:bg-card transition-all duration-200 ease-out-expo"
+        >
+          <FilePlus size={14} />
+          New
+        </button>
+
+        <button
+          onClick={onExport}
+          className="inline-flex items-center gap-2 rounded-xl border-2 border-ink/15 px-4 py-2 text-xs font-semibold text-ink-soft hover:border-ink hover:text-ink hover:bg-card transition-all duration-200 ease-out-expo"
+        >
+          <DownloadSimple size={14} />
+          Export
+        </button>
+
+        <Link
+          to="/pricing"
+          className="inline-flex items-center gap-2 rounded-xl border-2 border-ink/15 px-4 py-2 text-xs font-semibold text-ink-soft hover:border-accent hover:text-accent hover:bg-accent/5 transition-all duration-200 ease-out-expo"
+          title="View the full pricing rate card"
+        >
+          <Coins size={14} />
+          Pricing
+        </Link>
+
+        <button
+          onClick={onSave}
+          disabled={isSaving}
+          className="btn-press-accent rounded-xl px-5 py-2 text-xs disabled:opacity-60"
+        >
+          {isSaving ? (
+            <span className="w-3 h-3 border-2 border-paper border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <FloppyDisk size={14} weight="bold" />
+          )}
+          {isSaving ? 'Saving…' : 'Save'}
+        </button>
+
+        <span className="w-px h-6 bg-line mx-1" />
+
+        <ThemeToggle variant="subtle" />
+
+        <span className="hidden md:inline font-mono text-[10px] uppercase tracking-[0.14em] text-muted max-w-[140px] truncate">
+          {user?.name || user?.email}
+        </span>
+        <button
+          onClick={logout}
+          className="p-2 rounded-lg text-muted border-2 border-transparent hover:text-danger hover:border-danger/25 hover:bg-danger/5 transition-all duration-200"
+          title="Log out"
+        >
+          <SignOut size={15} weight="bold" />
+        </button>
+      </div>
+    </header>
   );
 };
 

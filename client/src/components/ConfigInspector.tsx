@@ -10,17 +10,46 @@ interface ConfigInspectorProps {
   onClose: () => void;
 }
 
+const LABEL_CLASS =
+  'block font-mono text-[9px] uppercase tracking-[0.16em] text-muted transition-colors group-focus-within:text-accent';
+const INPUT_CLASS =
+  'w-full bg-card border-2 border-ink/10 rounded-lg px-3 py-2 text-xs text-ink transition-all duration-200 focus:outline-none focus:border-ink focus:shadow-press-xs';
+
+/** Styled toggle switch used for boolean fields. */
+const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string }> = ({
+  checked,
+  onChange,
+  label,
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onChange(!checked)}
+    className="flex items-center gap-2.5 mt-1 group/toggle"
+  >
+    <span
+      className={`relative inline-flex w-9 h-5 rounded-full border-2 transition-colors duration-200 ${
+        checked ? 'bg-accent border-ink' : 'bg-paper border-ink/25'
+      }`}
+    >
+      <span
+        className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full transition-all duration-200 ease-out-expo ${
+          checked ? 'left-[18px] bg-paper' : 'left-[3px] bg-ink/40'
+        }`}
+      />
+    </span>
+    <span className="text-xs font-medium text-ink">{label}</span>
+  </button>
+);
+
 export const ConfigInspector: React.FC<ConfigInspectorProps> = (props) => {
   if (!props.selectedNode) return null;
   // Keyed remount so collapsed-section state resets when another node is selected
-  return React.createElement(InspectorBody, { ...props, key: props.selectedNode.id });
+  return <InspectorBody {...props} key={props.selectedNode.id} />;
 };
 
-const InspectorBody: React.FC<ConfigInspectorProps> = ({
-  selectedNode,
-  onUpdateNode,
-  onClose
-}) => {
+const InspectorBody: React.FC<ConfigInspectorProps> = ({ selectedNode, onUpdateNode, onClose }) => {
   const { id, data } = selectedNode!;
   const { nodeType, label } = data;
   const cfg = getNodeConfig(selectedNode!);
@@ -28,7 +57,9 @@ const InspectorBody: React.FC<ConfigInspectorProps> = ({
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    sections.forEach((s) => { initial[s.title] = !!s.defaultOpen; });
+    sections.forEach((s) => {
+      initial[s.title] = !!s.defaultOpen;
+    });
     return initial;
   });
 
@@ -48,160 +79,143 @@ const InspectorBody: React.FC<ConfigInspectorProps> = ({
 
     let control: React.ReactNode;
     if (field.type === 'boolean') {
-      control = React.createElement(
-        'div',
-        { className: 'flex items-center gap-2 mt-1' },
-        React.createElement('input', {
-          type: 'checkbox',
-          checked: !!val,
-          onChange: (e: React.ChangeEvent<HTMLInputElement>) => handleConfigChange(field.key, e.target.checked),
-          className: 'w-4 h-4 bg-[#161616] border border-[#2a2a2a] rounded text-[#6366f1] focus:ring-0 focus:ring-offset-0 focus:outline-none'
-        }),
-        React.createElement('span', { className: 'text-xs text-[#e5e5e5] font-sans' }, 'Enabled')
+      control = (
+        <Toggle checked={!!val} onChange={(v) => handleConfigChange(field.key, v)} label="Enabled" />
       );
     } else if (field.type === 'select' && field.options) {
       const numeric = typeof field.options[0]?.value === 'number';
-      control = React.createElement(
-        'select',
-        {
-          value: val !== undefined && val !== null ? String(val) : '',
-          onChange: (e: React.ChangeEvent<HTMLSelectElement>) =>
-            handleConfigChange(field.key, numeric ? Number(e.target.value) : e.target.value),
-          className: 'w-full bg-[#161616] border border-[#2a2a2a] rounded px-2.5 py-1.5 text-xs text-[#e5e5e5] focus:outline-none focus:border-[#6366f1] font-sans'
-        },
-        field.options.map((opt) =>
-          React.createElement('option', { key: String(opt.value), value: String(opt.value) }, opt.label)
-        )
+      control = (
+        <select
+          value={val !== undefined && val !== null ? String(val) : ''}
+          onChange={(e) =>
+            handleConfigChange(field.key, numeric ? Number(e.target.value) : e.target.value)
+          }
+          className={INPUT_CLASS}
+        >
+          {field.options.map((opt) => (
+            <option key={String(opt.value)} value={String(opt.value)}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       );
     } else {
-      control = React.createElement('input', {
-        type: field.type,
-        value: val !== undefined ? val : '',
-        min: field.min,
-        max: field.max,
-        step: field.step,
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-          handleConfigChange(
-            field.key,
-            field.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value
-          ),
-        className: 'w-full bg-[#161616] border border-[#2a2a2a] rounded px-2.5 py-1.5 text-xs text-[#e5e5e5] focus:outline-none focus:border-[#6366f1] font-mono'
-      });
+      control = (
+        <input
+          type={field.type}
+          value={val !== undefined ? val : ''}
+          min={field.min}
+          max={field.max}
+          step={field.step}
+          onChange={(e) =>
+            handleConfigChange(
+              field.key,
+              field.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value
+            )
+          }
+          className={`${INPUT_CLASS} font-mono`}
+        />
+      );
     }
 
-    return React.createElement(
-      'div',
-      { key: field.key, className: 'space-y-1.5' },
-      React.createElement(
-        'label',
-        { className: 'block text-[10px] font-mono uppercase tracking-wider text-[#666666]' },
-        field.label
-      ),
-      control
+    return (
+      <div key={field.key} className="group space-y-1.5">
+        <label className={LABEL_CLASS}>{field.label}</label>
+        {control}
+      </div>
     );
   };
 
   const renderSection = (section: SectionDef) => {
     const isOpen = !!openSections[section.title];
-    return React.createElement(
-      'div',
-      { key: section.title, className: 'border border-[#1f1f1f] rounded overflow-hidden' },
-      React.createElement(
-        'button',
-        {
-          onClick: () => setOpenSections((prev) => ({ ...prev, [section.title]: !prev[section.title] })),
-          className: 'w-full flex items-center justify-between px-3 py-2 bg-[#161616]/60 hover:bg-[#161616] transition-colors'
-        },
-        React.createElement(
-          'span',
-          { className: 'text-[10px] font-bold uppercase tracking-wider text-[#999999] font-mono' },
-          section.title
-        ),
-        isOpen
-          ? React.createElement(CaretDown, { size: 12, className: 'text-[#666666]' })
-          : React.createElement(CaretRight, { size: 12, className: 'text-[#666666]' })
-      ),
-      isOpen && React.createElement(
-        'div',
-        { className: 'p-3 space-y-4' },
-        section.fields.map(renderField)
-      )
+    return (
+      <div
+        key={section.title}
+        className={`border-2 rounded-xl overflow-hidden transition-colors duration-200 ${
+          isOpen ? 'border-ink/25 bg-card' : 'border-ink/10 bg-card/50'
+        }`}
+      >
+        <button
+          onClick={() =>
+            setOpenSections((prev) => ({ ...prev, [section.title]: !prev[section.title] }))
+          }
+          className="w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-paper/70 transition-colors"
+        >
+          <span className="font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-ink-soft">
+            {section.title}
+          </span>
+          <span
+            className={`text-muted transition-transform duration-300 ease-out-expo ${
+              isOpen ? 'rotate-0' : ''
+            }`}
+          >
+            {isOpen ? <CaretDown size={12} /> : <CaretRight size={12} />}
+          </span>
+        </button>
+        {isOpen && <div className="p-3.5 pt-1 space-y-4 animate-fade-up">{section.fields.map(renderField)}</div>}
+      </div>
     );
   };
 
-  return React.createElement(
-    'div',
-    { className: 'w-[280px] bg-[#111111] border-l border-[#1f1f1f] flex flex-col h-full font-sans shrink-0 overflow-y-auto custom-scrollbar' },
+  return (
+    <div className="w-[292px] bg-panel border-l-2 border-ink/10 flex flex-col h-full shrink-0 overflow-y-auto custom-scrollbar animate-fade-up">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b-2 border-ink/10 sticky top-0 bg-panel z-[2]">
+        <div>
+          <h2 className="font-display text-lg text-ink leading-none">Configuration</h2>
+          <span className="font-mono text-[9px] text-muted tracking-wide">{id}</span>
+        </div>
+        <button
+          onClick={onClose}
+          className="text-muted hover:text-ink p-1.5 rounded-lg border-2 border-transparent hover:border-ink/15 hover:bg-card transition-all duration-200"
+          title="Close inspector"
+        >
+          <X size={14} weight="bold" />
+        </button>
+      </div>
 
-    // Header
-    React.createElement(
-      'div',
-      { className: 'flex items-center justify-between px-4 py-3 border-b border-[#1f1f1f] sticky top-0 bg-[#111111] z-[2]' },
-      React.createElement(
-        'div',
-        null,
-        React.createElement('h2', { className: 'text-xs font-semibold text-[#e5e5e5]' }, 'Configuration'),
-        React.createElement('span', { className: 'text-[9px] font-mono text-[#666666]' }, id)
-      ),
-      React.createElement(
-        'button',
-        { onClick: onClose, className: 'text-[#666666] hover:text-[#e5e5e5] p-1 rounded hover:bg-[#161616] transition-colors' },
-        React.createElement(X, { size: 14 })
-      )
-    ),
+      <div className="p-5 space-y-5">
+        {/* Live monthly cost */}
+        {nodeCost.items.length > 0 && (
+          <div className="flex items-center justify-between bg-ink text-paper rounded-xl px-4 py-3 shadow-press-accent-sm">
+            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-paper/50">
+              Est. monthly
+            </span>
+            <span className="font-display text-xl text-accent">{formatMoney(nodeCost.total)}</span>
+          </div>
+        )}
 
-    React.createElement(
-      'div',
-      { className: 'p-4 space-y-4' },
+        {/* Node label */}
+        <div className="group space-y-1.5">
+          <label className={LABEL_CLASS}>Display name</label>
+          <input
+            type="text"
+            value={label}
+            onChange={handleLabelChange}
+            className={`${INPUT_CLASS} font-semibold`}
+          />
+        </div>
 
-      // Live monthly cost for this node
-      nodeCost.items.length > 0 && React.createElement(
-        'div',
-        { className: 'flex items-center justify-between bg-[#6366f1]/10 border border-[#6366f1]/30 rounded px-3 py-2' },
-        React.createElement('span', { className: 'text-[10px] font-mono uppercase tracking-wider text-[#666666]' }, 'Est. Monthly'),
-        React.createElement('span', { className: 'text-sm font-bold font-mono text-[#6366f1]' }, formatMoney(nodeCost.total))
-      ),
+        {/* Collapsible sections */}
+        <div className="space-y-2.5">{sections.map(renderSection)}</div>
 
-      // Node Label
-      React.createElement(
-        'div',
-        { className: 'space-y-1.5' },
-        React.createElement(
-          'label',
-          { className: 'block text-[10px] font-mono uppercase tracking-wider text-[#666666]' },
-          'Display Name'
-        ),
-        React.createElement('input', {
-          type: 'text',
-          value: label,
-          onChange: handleLabelChange,
-          className: 'w-full bg-[#161616] border border-[#2a2a2a] rounded px-2.5 py-1.5 text-xs text-[#e5e5e5] focus:outline-none focus:border-[#6366f1] font-sans font-medium'
-        })
-      ),
-
-      // Collapsible config sections
-      React.createElement('div', { className: 'space-y-2' }, sections.map(renderSection)),
-
-      // Per-node cost line items
-      nodeCost.items.length > 0 && React.createElement(
-        'div',
-        { className: 'space-y-1.5 pt-2 border-t border-[#1f1f1f]' },
-        React.createElement(
-          'h3',
-          { className: 'text-[10px] font-bold uppercase tracking-wider text-[#666666] font-mono' },
-          'Cost Breakdown'
-        ),
-        nodeCost.items.map((it, idx) =>
-          React.createElement(
-            'div',
-            { key: idx, className: 'flex items-baseline text-[10px] font-mono text-[#666666]' },
-            React.createElement('span', { className: 'truncate' }, it.label),
-            React.createElement('span', { className: 'flex-1 border-b border-dotted border-[#2a2a2a] mx-1.5 min-w-[8px]' }),
-            React.createElement('span', { className: 'text-[#e5e5e5] shrink-0' }, formatMoney(it.cost))
-          )
-        )
-      )
-    )
+        {/* Cost line items */}
+        {nodeCost.items.length > 0 && (
+          <div className="space-y-2 pt-3 border-t border-line">
+            <h3 className="font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-muted">
+              Cost breakdown
+            </h3>
+            {nodeCost.items.map((it, idx) => (
+              <div key={idx} className="flex items-baseline font-mono text-[10px] text-muted">
+                <span className="truncate">{it.label}</span>
+                <span className="flex-1 border-b border-dotted border-ink/25 mx-1.5 min-w-[8px]" />
+                <span className="text-ink shrink-0">{formatMoney(it.cost)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 

@@ -14,17 +14,19 @@ import 'reactflow/dist/style.css';
 import { nanoid } from 'nanoid';
 
 import SystemNode from './nodes/SystemNode';
+import { EmptySketch } from './brand/Illustrations';
 import { NODE_TYPES_MAP } from '../constants/nodeTypes';
 import { SystemNode as ISystemNode, SystemEdge, NodeType } from '../types';
+import { useTheme } from '../hooks/useTheme';
 
 // Register the custom system node type
 const nodeTypes = {
   systemNode: SystemNode,
 };
 
-// Edge configuration matching the design specs
+// Ink wires on paper (theme-aware)
 const defaultEdgeOptions = {
-  style: { stroke: '#2a2a2a', strokeWidth: 1.5 },
+  style: { stroke: 'rgb(var(--c-faint))', strokeWidth: 1.75 },
   type: 'smoothstep',
 };
 
@@ -55,6 +57,8 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
 }) => {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
+  const { theme } = useTheme();
+  const dotColor = theme === 'dark' ? '#2A332D' : '#CFC9B8';
 
   const handleDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -67,12 +71,10 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
 
       const type = event.dataTransfer.getData('application/reactflow') as NodeType;
 
-      // check if the dropped element is valid
       if (!type || !NODE_TYPES_MAP[type]) {
         return;
       }
 
-      // Get drop position relative to canvas
       const position = screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
@@ -95,7 +97,6 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
 
       setNodes((nds) => nds.concat(newNode));
       setHasUnsavedChanges(true);
-      // Select the newly dropped node
       onSelectNode(newNode);
       onSelectEdge(null);
     },
@@ -123,20 +124,17 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
     onSelectEdge(null);
   }, [onSelectNode, onSelectEdge]);
 
-  // Handle deletions via Delete/Backspace
   const handleNodesChange = useCallback(
     (changes: NodeChange[]) => {
       onNodesChange(changes);
-      
-      // If the currently selected node is deleted, deselect it
+
       const deletedChange = changes.find(
         (c) => c.type === 'remove' && c.id === selectedNodeId
       );
       if (deletedChange) {
         onSelectNode(null);
       }
-      
-      // Check if changes contain structural edits (remove or add) to mark as unsaved
+
       const hasStructuralChanges = changes.some(
         (c) => c.type === 'remove' || c.type === 'add' || c.type === 'position'
       );
@@ -159,7 +157,6 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
 
   const handleConnect = useCallback(
     (params: Connection) => {
-      // Create new edge with default shape
       const newEdge: SystemEdge = {
         ...params,
         id: `edge-${nanoid(8)}`,
@@ -176,55 +173,45 @@ const CanvasInner: React.FC<CanvasInnerProps> = ({
     [setEdges, setHasUnsavedChanges]
   );
 
-  return React.createElement(
-    'div',
-    {
-      ref: reactFlowWrapper,
-      className: 'w-full h-full relative bg-[#0a0a0a]',
-      onDragOver: handleDragOver,
-      onDrop: handleDrop,
-    },
-    React.createElement(
-      ReactFlow,
-      {
-        nodes: nodes,
-        edges: edges,
-        onNodesChange: handleNodesChange,
-        onEdgesChange: handleEdgesChange,
-        onConnect: handleConnect,
-        onNodeClick: handleNodeClick,
-        onEdgeClick: handleEdgeClick,
-        onPaneClick: handlePaneClick,
-        nodeTypes: nodeTypes,
-        defaultEdgeOptions: defaultEdgeOptions,
-        deleteKeyCode: ['Backspace', 'Delete'],
-        multiSelectionKeyCode: 'Shift',
-        selectionOnDrag: true,
-        fitView: true,
-        className: 'font-sans',
-      },
-      React.createElement(Background, {
-        variant: BackgroundVariant.Dots,
-        color: '#161616',
-        gap: 24,
-        size: 1.5,
-      }),
-      React.createElement(Controls, {
-        showInteractive: false,
-        className: '!bg-[#111111] !border-[#1f1f1f] !fill-[#666666] [&_button]:!border-b [&_button]:!border-[#1f1f1f] hover:[&_button]:!bg-[#161616] [&_svg]:!fill-[#e5e5e5]'
-      })
-    ),
-    
-    // Ghost overlay for empty canvas
-    nodes.length === 0 && React.createElement(
-      'div',
-      { className: 'absolute inset-0 flex items-center justify-center pointer-events-none select-none z-10' },
-      React.createElement(
-        'span',
-        { className: 'text-sm font-mono text-[#333333] tracking-wide' },
-        'Drag a component to start'
-      )
-    )
+  return (
+    <div
+      ref={reactFlowWrapper}
+      className="w-full h-full relative bg-paper"
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={handleNodesChange}
+        onEdgesChange={handleEdgesChange}
+        onConnect={handleConnect}
+        onNodeClick={handleNodeClick}
+        onEdgeClick={handleEdgeClick}
+        onPaneClick={handlePaneClick}
+        nodeTypes={nodeTypes}
+        defaultEdgeOptions={defaultEdgeOptions}
+        deleteKeyCode={['Backspace', 'Delete']}
+        multiSelectionKeyCode="Shift"
+        selectionOnDrag
+        fitView
+        className="font-sans"
+      >
+        <Background variant={BackgroundVariant.Dots} color={dotColor} gap={26} size={1.5} />
+        <Controls showInteractive={false} />
+      </ReactFlow>
+
+      {/* Empty drafting-table state */}
+      {nodes.length === 0 && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none z-10 text-ink">
+          <EmptySketch className="w-64 h-auto opacity-80" />
+          <p className="font-display text-2xl text-ink-soft mt-2">The board is blank.</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted mt-3">
+            Drag a component from the palette
+          </p>
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -234,12 +221,10 @@ interface CanvasProps extends Omit<CanvasInnerProps, 'onSelectNode' | 'onSelectE
   selectedNodeId: string | null;
 }
 
-export const Canvas: React.FC<CanvasProps> = (props) => {
-  return React.createElement(
-    ReactFlowProvider,
-    null,
-    React.createElement(CanvasInner, props)
-  );
-};
+export const Canvas: React.FC<CanvasProps> = (props) => (
+  <ReactFlowProvider>
+    <CanvasInner {...props} />
+  </ReactFlowProvider>
+);
 
 export default Canvas;

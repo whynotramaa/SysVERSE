@@ -12,22 +12,50 @@ interface CostSreSidebarProps {
   onPayloadSizeKBChange: (val: number) => void;
 }
 
-const dottedRow = (key: React.Key, label: string, value: string, emphasized = false) =>
-  React.createElement(
-    'div',
-    { key, className: 'flex items-baseline text-[10px] font-mono' },
-    React.createElement(
-      'span',
-      { className: `truncate ${emphasized ? 'text-[#e5e5e5] font-semibold' : 'text-[#666666]'}` },
-      label
-    ),
-    React.createElement('span', { className: 'flex-1 border-b border-dotted border-[#2a2a2a] mx-1.5 min-w-[8px]' }),
-    React.createElement(
-      'span',
-      { className: `shrink-0 ${emphasized ? 'text-[#6366f1] font-semibold' : 'text-[#e5e5e5]'}` },
-      value
-    )
-  );
+const dottedRow = (key: React.Key, label: string, value: string, emphasized = false) => (
+  <div key={key} className="flex items-baseline font-mono text-[10px]">
+    <span className={`truncate ${emphasized ? 'text-ink font-semibold' : 'text-muted'}`}>
+      {label}
+    </span>
+    <span className="flex-1 border-b border-dotted border-ink/25 mx-1.5 min-w-[8px]" />
+    <span className={`shrink-0 ${emphasized ? 'text-accent font-semibold' : 'text-ink'}`}>
+      {value}
+    </span>
+  </div>
+);
+
+const TrafficInput: React.FC<{
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  step?: number;
+}> = ({ label, value, onChange, step }) => (
+  <div className="group space-y-1.5">
+    <label className="block font-mono text-[9px] uppercase tracking-[0.16em] text-muted transition-colors group-focus-within:text-accent">
+      {label}
+    </label>
+    <input
+      type="number"
+      value={value}
+      step={step}
+      onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
+      className="w-full bg-card border-2 border-ink/10 rounded-lg px-3 py-2 font-mono text-xs text-ink transition-all duration-200 focus:outline-none focus:border-ink focus:shadow-press-xs"
+    />
+  </div>
+);
+
+const StatTile: React.FC<{ label: string; value: string; accent?: boolean }> = ({
+  label,
+  value,
+  accent = false,
+}) => (
+  <div className="bg-card border-2 border-ink/10 rounded-xl p-3 transition-all duration-200 ease-out-expo hover:border-ink hover:shadow-press-xs hover:-translate-y-0.5 cursor-default">
+    <div className="font-mono text-[9px] text-muted uppercase tracking-[0.14em]">{label}</div>
+    <div className={`font-mono text-sm font-semibold mt-1 ${accent ? 'text-accent' : 'text-ink'}`}>
+      {value}
+    </div>
+  </div>
+);
 
 export const CostSreSidebar: React.FC<CostSreSidebarProps> = ({
   costReport,
@@ -46,146 +74,122 @@ export const CostSreSidebar: React.FC<CostSreSidebarProps> = ({
 
   const bandwidthMbps = Math.round(((dailyDataGB * 8192) / 86400) * 100) / 100;
 
-  const monthlyStorageGB = Math.round((dailyDataGB * 0.1 * 30) * 100) / 100;
+  const monthlyStorageGB = Math.round(dailyDataGB * 0.1 * 30 * 100) / 100;
 
-  return React.createElement(
-    'div',
-    { className: 'space-y-6 text-[#e5e5e5] font-sans select-none' },
-    React.createElement(
-      'div',
-      { className: 'space-y-3' },
-      React.createElement('h3', { className: 'text-[10px] font-bold text-[#666666] uppercase tracking-wider font-mono' }, 'Global Traffic Inputs'),
-      React.createElement(
-        'div',
-        { className: 'space-y-1' },
-        React.createElement('label', { className: 'block text-[10px] text-[#666666]' }, 'Daily Active Users (DAU)'),
-        React.createElement('input', {
-          type: 'number',
-          value: dau,
-          onChange: (e) => onDauChange(Math.max(1, parseInt(e.target.value) || 0)),
-          className: 'w-full bg-[#161616] border border-[#2a2a2a] rounded px-2.5 py-1.5 text-xs text-[#e5e5e5] focus:outline-none focus:border-[#6366f1] font-mono'
-        })
-      ),
-      React.createElement(
-        'div',
-        { className: 'space-y-1' },
-        React.createElement('label', { className: 'block text-[10px] text-[#666666]' }, 'Avg Requests / User / Day'),
-        React.createElement('input', {
-          type: 'number',
-          value: requestsPerUser,
-          onChange: (e) => onRequestsPerUserChange(Math.max(1, parseInt(e.target.value) || 0)),
-          className: 'w-full bg-[#161616] border border-[#2a2a2a] rounded px-2.5 py-1.5 text-xs text-[#e5e5e5] focus:outline-none focus:border-[#6366f1] font-mono'
-        })
-      ),
-      React.createElement(
-        'div',
-        { className: 'space-y-1' },
-        React.createElement('label', { className: 'block text-[10px] text-[#666666]' }, 'Avg Payload Size (KB)'),
-        React.createElement('input', {
-          type: 'number',
-          value: payloadSizeKB,
-          onChange: (e) => onPayloadSizeKBChange(Math.max(0.1, parseFloat(e.target.value) || 0)),
-          className: 'w-full bg-[#161616] border border-[#2a2a2a] rounded px-2.5 py-1.5 text-xs text-[#e5e5e5] focus:outline-none focus:border-[#6366f1] font-mono'
-        })
-      )
-    ),
-    React.createElement('div', { className: 'w-full h-px bg-[#1f1f1f]' }),
-    React.createElement(
-      'div',
-      { className: 'space-y-3.5' },
-      React.createElement('h3', { className: 'text-[10px] font-bold text-[#666666] uppercase tracking-wider font-mono' }, 'Scale Sizing Metrics'),
-      React.createElement(
-        'div',
-        { className: 'grid grid-cols-2 gap-3' },
-        React.createElement(
-          'div',
-          { className: 'bg-[#161616]/40 border border-[#1f1f1f] p-2.5 rounded text-left' },
-          React.createElement('div', { className: 'text-[9px] text-[#666666] uppercase font-mono' }, 'Avg RPS'),
-          React.createElement('div', { className: 'text-sm font-semibold text-[#6366f1] mt-0.5 font-mono' }, avgRps)
-        ),
-        React.createElement(
-          'div',
-          { className: 'bg-[#161616]/40 border border-[#1f1f1f] p-2.5 rounded text-left' },
-          React.createElement('div', { className: 'text-[9px] text-[#666666] uppercase font-mono' }, 'Bandwidth'),
-          React.createElement('div', { className: 'text-sm font-semibold text-[#6366f1] mt-0.5 font-mono' }, `${bandwidthMbps} Mbps`)
-        ),
-        React.createElement(
-          'div',
-          { className: 'bg-[#161616]/40 border border-[#1f1f1f] p-2.5 rounded text-left' },
-          React.createElement('div', { className: 'text-[9px] text-[#666666] uppercase font-mono' }, 'Data / Day'),
-          React.createElement('div', { className: 'text-sm font-semibold text-[#e5e5e5] mt-0.5 font-mono' }, `${dailyDataGB} GB`)
-        ),
-        React.createElement(
-          'div',
-          { className: 'bg-[#161616]/40 border border-[#1f1f1f] p-2.5 rounded text-left' },
-          React.createElement('div', { className: 'text-[9px] text-[#666666] uppercase font-mono' }, 'DB Storage/Mo'),
-          React.createElement('div', { className: 'text-sm font-semibold text-[#22c55e] mt-0.5 font-mono' }, `+${monthlyStorageGB} GB`)
-        )
-      )
-    ),
-    React.createElement('div', { className: 'w-full h-px bg-[#1f1f1f]' }),
+  return (
+    <div className="space-y-7 text-ink select-none">
+      {/* Traffic inputs */}
+      <div className="space-y-3">
+        <h3 className="flex items-baseline gap-2 px-1">
+          <span className="font-display text-sm text-accent">a.</span>
+          <span className="font-mono text-[10px] font-medium text-muted uppercase tracking-[0.18em]">
+            Traffic inputs
+          </span>
+        </h3>
+        <TrafficInput
+          label="Daily active users"
+          value={dau}
+          onChange={(v) => onDauChange(Math.max(1, Math.round(v)))}
+        />
+        <TrafficInput
+          label="Requests / user / day"
+          value={requestsPerUser}
+          onChange={(v) => onRequestsPerUserChange(Math.max(1, Math.round(v)))}
+        />
+        <TrafficInput
+          label="Avg payload (KB)"
+          value={payloadSizeKB}
+          step={0.5}
+          onChange={(v) => onPayloadSizeKBChange(Math.max(0.1, v))}
+        />
+      </div>
 
-    // ----- Itemized cost breakdown -----
-    React.createElement(
-      'div',
-      { className: 'space-y-4' },
-      React.createElement('h3', { className: 'text-[10px] font-bold text-[#666666] uppercase tracking-wider font-mono' }, 'Cost Breakdown'),
+      <div className="w-full h-px bg-line" />
 
-      costReport.nodes.length === 0
-        ? React.createElement(
-            'div',
-            { className: 'text-[10px] text-[#333333] font-mono text-center py-4' },
-            'Add components to estimate costs.'
-          )
-        : costReport.nodes.map((node) =>
-            React.createElement(
-              'div',
-              { key: node.nodeId, className: 'bg-[#161616]/40 border border-[#1f1f1f] rounded p-2.5 space-y-1.5' },
-              React.createElement(
-                'div',
-                { className: 'flex items-center justify-between mb-1' },
-                React.createElement(
-                  'span',
-                  { className: 'text-[11px] font-semibold text-[#e5e5e5] truncate' },
-                  node.label
-                ),
-                React.createElement(
-                  'span',
-                  { className: 'text-[9px] font-mono uppercase text-[#444444] shrink-0 ml-2' },
-                  NODE_TYPES_MAP[node.nodeType]?.label || node.nodeType
-                )
-              ),
-              node.items.map((it, idx) => dottedRow(idx, it.label, formatMoney(it.cost))),
-              dottedRow('total', `Total ${node.label}`, formatMoney(node.total), true)
-            )
-          ),
+      {/* Derived metrics */}
+      <div className="space-y-3">
+        <h3 className="flex items-baseline gap-2 px-1">
+          <span className="font-display text-sm text-accent">b.</span>
+          <span className="font-mono text-[10px] font-medium text-muted uppercase tracking-[0.18em]">
+            Scale sizing
+          </span>
+        </h3>
+        <div className="grid grid-cols-2 gap-2.5">
+          <StatTile label="Avg RPS" value={String(avgRps)} accent />
+          <StatTile label="Bandwidth" value={`${bandwidthMbps} Mbps`} accent />
+          <StatTile label="Data / day" value={`${dailyDataGB} GB`} />
+          <StatTile label="Storage / mo" value={`+${monthlyStorageGB} GB`} />
+        </div>
+      </div>
 
-      costReport.network.length > 0 && React.createElement(
-        'div',
-        { className: 'bg-[#161616]/40 border border-[#1f1f1f] rounded p-2.5 space-y-1.5' },
-        React.createElement(
-          'div',
-          { className: 'text-[11px] font-semibold text-[#e5e5e5] mb-1' },
-          'Network'
-        ),
-        costReport.network.map((it, idx) => dottedRow(idx, it.label, formatMoney(it.cost))),
-        dottedRow('total', 'Total Network', formatMoney(costReport.networkTotal), true)
-      ),
+      <div className="w-full h-px bg-line" />
 
-      // Grand total
-      costReport.nodes.length > 0 && React.createElement(
-        'div',
-        { className: 'bg-[#6366f1]/10 border border-[#6366f1]/30 rounded p-3 space-y-1.5' },
-        React.createElement('div', { className: 'text-[10px] text-[#666666] uppercase font-mono mb-1' }, 'Grand Total'),
-        costReport.categoryTotals.map((cat, idx) => dottedRow(idx, cat.label, formatMoney(cat.cost))),
-        React.createElement(
-          'div',
-          { className: 'flex items-baseline justify-between pt-2 mt-1 border-t border-[#6366f1]/20' },
-          React.createElement('span', { className: 'text-[10px] font-mono uppercase text-[#666666]' }, 'Est. Monthly Cost'),
-          React.createElement('span', { className: 'text-xl font-bold text-[#6366f1] font-mono' }, formatMoney(costReport.grandTotal))
-        )
-      )
-    )
+      {/* Itemized costs */}
+      <div className="space-y-3">
+        <h3 className="flex items-baseline gap-2 px-1">
+          <span className="font-display text-sm text-accent">c.</span>
+          <span className="font-mono text-[10px] font-medium text-muted uppercase tracking-[0.18em]">
+            The bill
+          </span>
+        </h3>
+
+        {costReport.nodes.length === 0 ? (
+          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-faint text-center py-6 leading-relaxed">
+            Add components
+            <br />
+            to estimate costs
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {costReport.nodes.map((node) => (
+              <div
+                key={node.nodeId}
+                className="bg-card border-2 border-ink/10 rounded-xl p-3 space-y-1.5 transition-colors duration-200 hover:border-ink/30"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[11px] font-bold text-ink truncate">{node.label}</span>
+                  <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint shrink-0 ml-2">
+                    {NODE_TYPES_MAP[node.nodeType]?.label || node.nodeType}
+                  </span>
+                </div>
+                {node.items.map((it, idx) => dottedRow(idx, it.label, formatMoney(it.cost)))}
+                {dottedRow('total', 'Subtotal', formatMoney(node.total), true)}
+              </div>
+            ))}
+
+            {costReport.network.length > 0 && (
+              <div className="bg-card border-2 border-ink/10 rounded-xl p-3 space-y-1.5 transition-colors duration-200 hover:border-ink/30">
+                <div className="text-[11px] font-bold text-ink mb-1">Network</div>
+                {costReport.network.map((it, idx) => dottedRow(idx, it.label, formatMoney(it.cost)))}
+                {dottedRow('total', 'Subtotal', formatMoney(costReport.networkTotal), true)}
+              </div>
+            )}
+
+            {/* Grand total — the receipt */}
+            <div className="bg-ink text-paper rounded-xl p-4 space-y-1.5 shadow-press-accent-sm">
+              <div className="font-mono text-[9px] text-paper/50 uppercase tracking-[0.18em] mb-2">
+                Grand total
+              </div>
+              {costReport.categoryTotals.map((cat, idx) => (
+                <div key={idx} className="flex items-baseline font-mono text-[10px]">
+                  <span className="truncate text-paper/60">{cat.label}</span>
+                  <span className="flex-1 border-b border-dotted border-paper/25 mx-1.5 min-w-[8px]" />
+                  <span className="shrink-0 text-paper">{formatMoney(cat.cost)}</span>
+                </div>
+              ))}
+              <div className="flex items-baseline justify-between pt-2.5 mt-1.5 border-t border-paper/15">
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-paper/50">
+                  Est. monthly
+                </span>
+                <span className="font-display text-2xl text-accent">
+                  {formatMoney(costReport.grandTotal)}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 

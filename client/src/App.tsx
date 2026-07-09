@@ -3,8 +3,11 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { applyNodeChanges, applyEdgeChanges, NodeChange, EdgeChange } from 'reactflow';
 
 import { AuthProvider } from './hooks/useAuth';
+import { ThemeProvider } from './hooks/useTheme';
 import { useArchitecture } from './hooks/useArchitecture';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import LandingPage from './pages/LandingPage';
+import PricingPage from './pages/PricingPage';
 import LoginPage from './components/auth/LoginPage';
 import RegisterPage from './components/auth/RegisterPage';
 import Toolbar from './components/Toolbar';
@@ -17,34 +20,36 @@ import { validateArchitecture } from './constants/validatorRules';
 import { calculateArchitectureCost, computeEdgeMetrics } from './constants/pricing';
 import { SystemNode, SystemEdge, EdgeProtocol, EdgePattern } from './types';
 
-export const App: React.FC = () => {
-  return React.createElement(
-    BrowserRouter,
-    null,
-    React.createElement(
-      AuthProvider,
-      null,
-      React.createElement(
-        Routes,
-        null,
-        React.createElement(Route, { path: '/login', element: React.createElement(LoginPage, null) }),
-        React.createElement(Route, { path: '/register', element: React.createElement(RegisterPage, null) }),
-        React.createElement(
-          Route,
-          {
-            path: '/canvas',
-            element: React.createElement(
-              ProtectedRoute,
-              null,
-              React.createElement(CanvasWorkspace, null)
-            ),
+export const App: React.FC = () => (
+  <BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/canvas"
+          element={
+            <ProtectedRoute>
+              <CanvasWorkspace />
+            </ProtectedRoute>
           }
-        ),
-        React.createElement(Route, { path: '*', element: React.createElement(Navigate, { to: '/canvas', replace: true }) })
-      )
-    )
-  );
-};
+        />
+        <Route
+          path="/pricing"
+          element={
+            <ProtectedRoute>
+              <PricingPage />
+            </ProtectedRoute>
+          }
+        />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </ThemeProvider>
+  </BrowserRouter>
+);
 
 const CanvasWorkspace: React.FC = () => {
   const {
@@ -222,7 +227,7 @@ const CanvasWorkspace: React.FC = () => {
       setEdges((eds) =>
         eds.map((e) =>
           e.id === edgeId
-            ? { ...e, animated: true, data: { ...e.data!, animated: true }, style: { stroke: '#22c55e', strokeWidth: 2.5 } }
+            ? { ...e, animated: true, data: { ...e.data!, animated: true }, style: { stroke: 'rgb(var(--c-accent))', strokeWidth: 2.5 } }
             : e
         )
       );
@@ -292,87 +297,83 @@ const CanvasWorkspace: React.FC = () => {
     downloadAnchor.remove();
   };
 
-  const rightPanel = selectedNode
-    ? React.createElement(ConfigInspector, {
-        selectedNode: selectedNode,
-        onUpdateNode: handleUpdateNode,
-        onClose: () => setSelectedNodeId(null)
-      })
-    : selectedEdge
-    ? React.createElement(EdgeInspector, {
-        selectedEdge: selectedEdge,
-        metrics: edgeMetricsMap.get(selectedEdge.id) || null,
-        onUpdateEdge: handleUpdateEdge,
-        onClose: () => setSelectedEdgeId(null)
-      })
-    : null;
+  const rightPanel = selectedNode ? (
+    <ConfigInspector
+      selectedNode={selectedNode}
+      onUpdateNode={handleUpdateNode}
+      onClose={() => setSelectedNodeId(null)}
+    />
+  ) : selectedEdge ? (
+    <EdgeInspector
+      selectedEdge={selectedEdge}
+      metrics={edgeMetricsMap.get(selectedEdge.id) || null}
+      onUpdateEdge={handleUpdateEdge}
+      onClose={() => setSelectedEdgeId(null)}
+    />
+  ) : null;
 
-  return React.createElement(
-    'div',
-    { className: 'flex flex-col h-screen overflow-hidden bg-[#0a0a0a] text-[#e5e5e5]' },
-    React.createElement(Toolbar, {
-      title: title,
-      onTitleChange: updateTitle,
-      onSave: () => saveCurrent(title, nodes, edges),
-      onNew: handleNew,
-      onExport: handleExport,
-      onSimulate: handleSimulate,
-      isSaving: isSaving,
-      isSimulating: isSimulating,
-      saveMessage: saveMessage,
-      hasUnsavedChanges: hasUnsavedChanges,
-      monthlyCostEstimate: monthlyCostEstimate,
-    }),
-    React.createElement(
-      'div',
-      { className: 'flex flex-1 overflow-hidden min-h-0 relative' },
-      React.createElement(Sidebar, {
-        savedArchitectures: savedArchitectures,
-        currentId: currentId,
-        hasUnsavedChanges: hasUnsavedChanges,
-        onLoadArchitecture: (id: string) => {
-          setSelectedNodeId(null);
-          setSelectedEdgeId(null);
-          loadArchitecture(id);
-        },
-        onDeleteArchitecture: deleteArchitecture,
-        costReport: costReport,
-        dau: dau,
-        requestsPerUser: requestsPerUser,
-        payloadSizeKB: payloadSizeKB,
-        onDauChange: setDau,
-        onRequestsPerUserChange: setRequestsPerUser,
-        onPayloadSizeKBChange: setPayloadSizeKB,
-      }),
-      React.createElement(
-        'div',
-        { className: 'flex-1 h-full min-w-0 relative' },
-        React.createElement(Canvas, {
-          nodes: nodes,
-          edges: edges,
-          onNodesChange: onNodesChange,
-          onEdgesChange: onEdgesChange,
-          setNodes: setNodes,
-          setEdges: setEdges,
-          setHasUnsavedChanges: setHasUnsavedChanges,
-          selectedNodeId: selectedNodeId,
-          onSelectNode: (node: SystemNode | null) => {
-            setSelectedNodeId(node ? node.id : null);
-            if (node) setSelectedEdgeId(null);
-          },
-          onSelectEdge: (edgeId: string | null) => {
-            setSelectedEdgeId(edgeId);
-            if (edgeId) setSelectedNodeId(null);
-          }
-        }),
-        React.createElement(ValidationPanel, {
-          errors: validationErrors,
-          onHighlightNodes: handleHighlightNodes,
-          onClearHighlight: handleClearHighlight,
-        })
-      ),
-      rightPanel
-    )
+  return (
+    <div className="flex flex-col h-screen overflow-hidden bg-paper text-ink font-sans">
+      <Toolbar
+        title={title}
+        onTitleChange={updateTitle}
+        onSave={() => saveCurrent(title, nodes, edges)}
+        onNew={handleNew}
+        onExport={handleExport}
+        onSimulate={handleSimulate}
+        isSaving={isSaving}
+        isSimulating={isSimulating}
+        saveMessage={saveMessage}
+        hasUnsavedChanges={hasUnsavedChanges}
+        monthlyCostEstimate={monthlyCostEstimate}
+      />
+      <div className="flex flex-1 overflow-hidden min-h-0 relative">
+        <Sidebar
+          savedArchitectures={savedArchitectures}
+          currentId={currentId}
+          hasUnsavedChanges={hasUnsavedChanges}
+          onLoadArchitecture={(id: string) => {
+            setSelectedNodeId(null);
+            setSelectedEdgeId(null);
+            loadArchitecture(id);
+          }}
+          onDeleteArchitecture={deleteArchitecture}
+          costReport={costReport}
+          dau={dau}
+          requestsPerUser={requestsPerUser}
+          payloadSizeKB={payloadSizeKB}
+          onDauChange={setDau}
+          onRequestsPerUserChange={setRequestsPerUser}
+          onPayloadSizeKBChange={setPayloadSizeKB}
+        />
+        <div className="flex-1 h-full min-w-0 relative">
+          <Canvas
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            setNodes={setNodes}
+            setEdges={setEdges}
+            setHasUnsavedChanges={setHasUnsavedChanges}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={(node: SystemNode | null) => {
+              setSelectedNodeId(node ? node.id : null);
+              if (node) setSelectedEdgeId(null);
+            }}
+            onSelectEdge={(edgeId: string | null) => {
+              setSelectedEdgeId(edgeId);
+              if (edgeId) setSelectedNodeId(null);
+            }}
+          />
+          <ValidationPanel
+            errors={validationErrors}
+            onHighlightNodes={handleHighlightNodes}
+            onClearHighlight={handleClearHighlight}
+          />
+        </div>
+        {rightPanel}
+      </div>
+    </div>
   );
 };
 
