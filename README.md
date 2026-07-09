@@ -127,10 +127,6 @@ All architecture routes require authentication (JWT cookie).
 
 Issues and PRs are welcome. If you're adding a new component type, everything you need lives in `client/src/constants/` — `nodeTypes.ts`, `configSchema.ts`, `validatorRules.ts`, and `pricing.ts`.
 
-## 📄 License
-
-MIT
-
 ---
 
 <div align="center">
