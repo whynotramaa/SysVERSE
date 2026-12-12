@@ -155,6 +155,7 @@ function RoomHeader(p: Props & { info: Info; live: RoomLive; runner: boolean }) 
     <>
       {p.live.error && <span className="ss-small ss-bad" role="alert">{p.live.error}</span>}
       <Countdown live={p.live} />
+      {p.type === 'interview' && <Link className="ss-small" href={`/rooms/${p.id}/replay`}>Replay</Link>}
       {p.info.inviteCode && (
         <Button
           size="sm"
