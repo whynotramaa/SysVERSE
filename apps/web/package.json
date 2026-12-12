@@ -11,7 +11,6 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.2",
     "@kitionstage/tessera": "0.1.1-stage.27",
     "@syssim/content": "workspace:*",
     "@syssim/db": "workspace:*",
@@ -20,6 +19,7 @@
     "@syssim/schema": "workspace:*",
     "@syssim/ydoc": "workspace:*",
     "@xyflow/react": "^12.10.0",
+    "livekit-client": "^2.26.3",
     "next": "16.5.1",
     "nodemailer": "^7.0.0",
     "react": "^19.2.0",

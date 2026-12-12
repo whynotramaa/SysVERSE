@@ -14,3 +14,6 @@ playwright-report/
 *.tsbuildinfo
 next-env.d.ts
 .storage/
+
+# Licensed fonts: drop the files in locally, never commit them
+apps/web/public/fonts/

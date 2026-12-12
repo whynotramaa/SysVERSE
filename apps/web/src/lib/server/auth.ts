@@ -118,3 +118,13 @@ export async function linkOAuth(provider: string, providerAccountId: string, ema
 export function safeNext(next: string | null | undefined) {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
+
+/** A user with plan limits, for acting on someone else's behalf (peer matching). */
+export async function userById(id: string): Promise<SessionUser | null> {
+  const [u] = await db()
+    .select({ id: users.id, email: users.email, name: users.name, handle: users.handle, avatarUrl: users.avatarUrl, planId: users.planId, isAdmin: users.isAdmin, limits: plans.limits })
+    .from(users)
+    .innerJoin(plans, eq(plans.id, users.planId))
+    .where(eq(users.id, id));
+  return u ?? null;
+}

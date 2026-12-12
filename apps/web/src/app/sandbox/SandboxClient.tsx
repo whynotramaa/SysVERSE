@@ -4,24 +4,25 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button, MenuItem, useConfirm } from '@kitionstage/tessera/ui';
 import { SaveIcon, SendIcon, RotateCcwIcon } from '@kitionstage/tessera/icons/react';
-import { emptyDesign } from '@syssim/schema';
+import { emptyDesign, BUILTIN_SCENARIOS, Scenario as ScenarioSchema, type Design, type Scenario } from '@syssim/schema';
 import { Editor } from '@/components/editor/Editor';
 import { DesignMenu } from '@/components/DesignActions';
 import { edit } from '@/lib/client/doc';
 import type { ClientProblem } from '@/lib/types';
 
-export function SandboxClient({ problem, level, signedIn }: { problem: ClientProblem | null; level: number; signedIn: boolean }) {
+export function SandboxClient({ problem, level, signedIn, from }: { problem: ClientProblem | null; level: number; signedIn: boolean; from?: { key: string; title: string; design: Design; scenario: Scenario } | null }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [busy, setBusy] = useState<'save' | 'submit' | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const key = `syssim:sandbox:${problem?.slug ?? 'free'}`;
-  const title = problem ? `${problem.title} · level ${level}` : 'Sandbox';
+  const key = `syssim:sandbox:${problem?.slug ?? from?.key ?? 'free'}`;
+  const title = problem ? `${problem.title} · level ${level}` : (from?.title ?? 'Sandbox');
 
   return (
     <>
       <Editor
-        mode={{ kind: 'local', storageKey: key }}
+        mode={{ kind: 'local', storageKey: key, initial: from?.design }}
+        scenarios={from ? [{ scenario: from.scenario }, ...BUILTIN_SCENARIOS.map((x) => ({ scenario: ScenarioSchema.parse(x) }))] : undefined}
         problem={problem}
         level={level}
         title={

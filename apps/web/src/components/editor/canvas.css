@@ -8,7 +8,7 @@
 .ss-minimap { border-radius: var(--kit-radius-control); overflow: hidden; box-shadow: var(--kit-shadow-card); }
 
 .ss-node {
-  width: 184px; min-height: 76px; padding: 10px 12px; border-radius: var(--kit-radius-card); position: relative;
+  width: 196px; min-height: 84px; padding: 14px 16px; border-radius: var(--kit-radius-card); position: relative;
   background: var(--kit-surface); border: 1px solid transparent; color: var(--kit-text);
   box-shadow: var(--kit-shadow-card); transition: border-color 120ms, box-shadow 120ms;
 }
@@ -19,12 +19,12 @@
 .ss-node.band-hot { border-color: var(--ss-warn); }
 .ss-node.band-down { background: repeating-linear-gradient(135deg, var(--kit-surface), var(--kit-surface) 8px, var(--kui-danger-soft) 8px, var(--kui-danger-soft) 16px); }
 .ss-node.has-error { border-color: var(--ss-bad); border-style: dashed; }
-.ss-node-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ss-node-icon { width: 24px; height: 24px; flex: none; border-radius: var(--kui-radius-md); display: grid; place-items: center; color: var(--kit-text); background: var(--kit-canvas); }
+.ss-node-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ss-node-icon { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--kit-text-muted); }
 .ss-node-label { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .ss-node-issue { font-weight: 700; font-size: 12px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 99px; border: 1.5px solid currentColor; }
-.ss-node-sub { font-size: 11px; color: var(--kit-text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ss-node-stats { margin-top: 6px; }
+.ss-node-sub { font-size: 11px; color: var(--kit-text-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-node-stats { margin-top: 10px; }
 .ss-meter { height: 6px; border-radius: 99px; background: var(--kit-canvas); overflow: hidden; position: relative; }
 .ss-meter-fill { height: 100%; border-radius: 99px; transition: width 140ms linear; }
 .ss-meter.pattern-stripes .ss-meter-fill { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.45) 0 3px, transparent 3px 6px) !important; background-color: var(--ss-bad) !important; }

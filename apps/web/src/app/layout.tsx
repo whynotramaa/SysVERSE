@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 // Applies the saved skin before first paint so dark mode doesn't flash.
-const themeScript = `try{var t=localStorage.getItem('syssim-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){var s=document.documentElement;s.dataset.colorScheme='dark';var v=${JSON.stringify(SKINS.graphite.tokens)};for(var k in v)s.style.setProperty(k,v[k])}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('syssim-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){var s=document.documentElement;s.dataset.colorScheme='dark';var v=${JSON.stringify(Object.fromEntries(Object.entries(SKINS.graphite.tokens).filter(([k]) => !k.startsWith('--kit-font'))))};for(var k in v)s.style.setProperty(k,v[k])}}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser().catch(() => null);

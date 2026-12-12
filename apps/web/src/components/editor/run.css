@@ -1,13 +1,13 @@
 .ss-run { background: var(--kit-surface); box-shadow: 0 -1px 0 var(--kit-border); display: flex; flex-direction: column; min-height: 0; }
-.ss-run-bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; flex-wrap: wrap; }
+.ss-run-bar { display: flex; align-items: center; gap: 12px; padding: 12px 24px; flex-wrap: wrap; }
 .ss-run-transport { display: flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--kit-border); }
 .ss-run-time { font-size: 12px; min-width: 84px; text-align: center; }
-.ss-run-body { display: grid; grid-template-columns: 190px 1fr 300px; gap: 24px; padding: 4px 16px 16px; overflow: auto; min-height: 0; }
+.ss-run-body { display: grid; grid-template-columns: 190px 1fr 300px; gap: 32px; padding: 8px 24px 24px; overflow: auto; min-height: 0; }
 .ss-run-summary { display: flex; flex-direction: column; }
 .ss-run-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; min-width: 0; }
 .ss-run-side { min-width: 0; overflow: auto; }
 .ss-run-empty { display: flex; gap: 8px; align-items: center; padding: 12px; font-size: 13px; }
-.ss-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--kit-border); }
+.ss-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--kit-border); }
 .ss-stat:last-child { border-bottom: 0; }
 
 .ss-stat.is-ok .ss-stat-value { color: var(--ss-ok); }

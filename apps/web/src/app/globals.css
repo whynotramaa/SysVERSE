@@ -1,11 +1,15 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
 @import '@kitionstage/tessera/tokens/tokens.css';
 @import '@kitionstage/tessera/ui/styles.css';
 
-/* Everything here maps onto Tessera tokens; the app defines no colours or fonts of its own. */
+/* Licensed faces, served from public/fonts and kept out of git. Missing files fall back to the system stack. */
+@font-face { font-family: 'Matter'; src: url('/fonts/matter-vf.woff2') format('woff2-variations'), url('/fonts/matter-vf.woff2') format('woff2'); font-weight: 100 1000; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Season'; src: url('/fonts/season-vf.woff2') format('woff2-variations'), url('/fonts/season-vf.woff2') format('woff2'); font-weight: 300 900; font-style: normal; font-display: swap; }
+
+/* Colours come from Tessera tokens; type is Matter for UI, Season for display. */
+:root, :root[data-color-scheme] {
+  --kit-font-sans: 'Matter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ss-font-display: 'Season', 'Matter', ui-serif, Georgia, serif;
+}
 :root {
   --ss-ok: var(--kui-success);
   --ss-warn: var(--kui-warning);
@@ -31,28 +35,29 @@ body {
 a { color: var(--kit-primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code, kbd, .mono { font-family: var(--kit-font-mono); font-size: 0.92em; }
-h1, h2, h3 { letter-spacing: -0.015em; line-height: 1.2; margin: 0; }
-h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.025em; }
-h2 { font-size: 20px; font-weight: 600; }
+h1, h2, h3 { letter-spacing: -0.01em; line-height: 1.2; margin: 0; }
+h1, h2 { font-family: var(--ss-font-display); }
+h1 { font-size: 40px; font-weight: 500; letter-spacing: -0.02em; }
+h2 { font-size: 24px; font-weight: 500; }
 h3 { font-size: 15px; font-weight: 600; }
 p { margin: 0; }
 :focus-visible { outline: 2px solid var(--kit-primary); outline-offset: 2px; }
 
 .ss-topbar {
   position: sticky; top: 0; z-index: 20; height: var(--ss-topbar);
-  display: flex; align-items: center; gap: 4px; padding: 0 20px;
+  display: flex; align-items: center; gap: 4px; padding: 0 28px;
   background: var(--kit-canvas);
   border-bottom: 1px solid var(--kit-border);
 }
 .ss-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--kit-text); margin-right: 12px; letter-spacing: -0.02em; }
 .ss-brand:hover { text-decoration: none; }
-.ss-brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--kit-primary); color: var(--kit-primary-text); display: grid; place-items: center; }
+.ss-brand-mark { width: 22px; height: 22px; display: grid; place-items: center; color: var(--kit-primary); }
 .ss-nav a { color: var(--kit-text-muted); padding: 6px 10px; border-radius: var(--kit-radius-control); font-weight: 500; }
 .ss-nav a:hover { color: var(--kit-text); background: var(--kit-surface-muted); text-decoration: none; }
 .ss-nav a[aria-current='page'] { color: var(--kit-text); background: var(--kit-primary-soft); }
 .ss-spacer { flex: 1; }
 
-.ss-page { max-width: 1240px; margin: 0 auto; padding: 48px 32px 96px; }
+.ss-page { max-width: 1240px; margin: 0 auto; padding: 64px 48px 120px; }
 .ss-page-narrow { max-width: 760px; }
 .ss-stack { display: flex; flex-direction: column; gap: var(--gap, 12px); }
 .ss-row { display: flex; align-items: center; gap: var(--gap, 8px); flex-wrap: wrap; }
@@ -89,7 +94,7 @@ p { margin: 0; }
 
 /* Lists instead of card grids. */
 .ss-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--kit-border); }
-.ss-list-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 20px; align-items: center; padding: 20px 4px; border-bottom: 1px solid var(--kit-border); color: inherit; }
+.ss-list-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 20px; align-items: center; padding: 26px 8px; border-bottom: 1px solid var(--kit-border); color: inherit; }
 .ss-list-row:hover { text-decoration: none; background: color-mix(in srgb, var(--kit-surface) 60%, transparent); }
 .ss-list-row h3 { font-size: var(--kui-font-size-xl); }
 .ss-list-num { color: var(--ss-subtle); font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -97,3 +102,15 @@ p { margin: 0; }
 .ss-aside-section { padding: 16px 0; border-top: 1px solid var(--kit-border); display: flex; flex-direction: column; gap: 8px; }
 .ss-lede { font-size: 16px; color: var(--kit-text-muted); max-width: 680px; line-height: 1.6; }
 @media (max-width: 700px) { .ss-list-row { grid-template-columns: 1fr; gap: 8px; } .ss-list-num { display: none; } .ss-list-meta { align-items: flex-start; text-align: left; } .ss-page { padding: 28px 18px 64px; } }
+.ss-lesson-head { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; margin-top: 20px; align-items: start; }
+.ss-lesson-body { font-size: 15px; }
+.ss-lesson-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ss-lesson-editor .ss-editor { height: min(720px, 86vh); border-top: 1px solid var(--kit-border); border-bottom: 1px solid var(--kit-border); }
+.ss-compare { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin-top: 12px; border-top: 1px solid var(--kit-border); border-bottom: 1px solid var(--kit-border); }
+.ss-compare-cell { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 14px 28px 14px 0; margin-right: 28px; border-right: 1px solid var(--kit-border); position: relative; }
+.ss-compare-cell.is-active .ss-compare-value { color: var(--kit-primary); }
+.ss-compare-cell svg { position: absolute; top: 14px; right: 8px; }
+.ss-compare-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.ss-compare-claim { align-self: center; max-width: 380px; font-size: 14px; }
+.ss-lesson-foot { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--kit-border); padding-top: 20px; }
+@media (max-width: 900px) { .ss-lesson-head { grid-template-columns: 1fr; gap: 20px; } }

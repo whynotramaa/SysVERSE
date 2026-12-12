@@ -52,6 +52,10 @@ interface Props {
   compact?: boolean;
   /** Replays: fetch a stored run instead of simulating (hidden scenarios never reach the browser). */
   loadRun?: (scenarioId: string) => Promise<SimResult>;
+  /** Start a run from outside (a shared run in a room). Bump `n` to repeat. */
+  runRequest?: { scenarioId: string; n: number } | null;
+  /** Extra controls in the run bar. */
+  runActions?: ReactNode;
 }
 
 const defaultScenarios = () => BUILTIN_SCENARIOS.map((s) => ({ scenario: ScenarioSchema.parse(s), hidden: false }));
@@ -122,6 +126,13 @@ export function Editor(props: Props) {
     },
     [scenarios, design, props.extraChaos, problem, props.onRunResult, props.loadRun], // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  useEffect(() => {
+    if (props.runRequest) {
+      setRun((r) => ({ ...r, scenarioId: props.runRequest!.scenarioId }));
+      void doRun(props.runRequest.scenarioId);
+    }
+  }, [props.runRequest?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seek = useCallback(
     (scenarioId: string, t: number) => {
@@ -325,6 +336,7 @@ export function Editor(props: Props) {
             nodeLabel={nodeLabel}
             canRun={design.nodes.length > 0}
             runLabel={props.loadRun ? 'Load replay' : undefined}
+            extraActions={props.runActions}
             liveChaosCount={props.extraChaos?.length ?? 0}
           />
         </div>
