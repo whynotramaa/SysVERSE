@@ -158,6 +158,8 @@ export const ExternalApiConfig = z.object({
   rateLimitRps: num(0, 50_000_000).default(1000),
   latencyMs: num(1, 60_000).default(120),
   failureRate: num(0, 1).default(0.001),
+  /** What the provider charges per thousand calls (push is free, SMS is not). */
+  usdPer1k: num(0, 1000).default(0),
 });
 
 export const NODE_CONFIG_SCHEMAS = {

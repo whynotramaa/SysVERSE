@@ -83,6 +83,11 @@ export const Keyspace = z.object({
   /** Zipf exponent of key popularity (0 = uniform, ~1 = typical web). */
   zipf: z.number().min(0).max(2).default(0.9),
   valueKB: z.number().min(0.01).default(1),
+  /**
+   * Popularity exponent for writes. Omit when writes follow reads (counters, profiles).
+   * 0 means writes land on uniformly random keys (new ids, creates).
+   */
+  writeZipf: z.number().min(0).max(2).optional(),
   /** Celebrity event: one key takes this share of reads between the two times. */
   hotKeyShare: z.number().min(0).max(1).default(0),
   hotKeyStartSec: z.number().min(0).default(0),

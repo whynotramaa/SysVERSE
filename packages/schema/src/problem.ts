@@ -78,6 +78,8 @@ export const Level = z.object({
   label: z.string(),
   baseRps: z.number().min(1),
   budgetUsdMonth: z.number().min(1),
+  /** Measured monthly cost of the reference design (the harness keeps this honest). */
+  referenceCostUsd: z.number().min(0).optional(),
   /** Chaos and hidden scenarios turn on from this level. */
   hiddenScenarios: z.boolean().default(true),
 });

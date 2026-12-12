@@ -137,8 +137,15 @@ export function cacheHitRatio(b: ZipfBins, capacityKeys: number, eviction: Evict
  * Fraction of reads that land on a key written within the last `lagSec` seconds, i.e. reads a
  * lagging replica answers with stale data, when writes follow the same popularity as reads.
  */
-export function staleFraction(b: ZipfBins, writeRps: number, lagSec: number): number {
+export function staleFraction(b: ZipfBins, writeRps: number, lagSec: number, w: ZipfBins = b): number {
   if (writeRps <= 0 || lagSec <= 0) return 0;
+  if (w !== b) {
+    // Reads and writes follow different popularity (same key count, so the bins line up).
+    const x = writeRps * lagSec;
+    let s = 0;
+    for (let i = 0; i < b.len; i++) s += b.weight[i] * (1 - dexp(-w.q[i] * x));
+    return s;
+  }
   // Quantized to 1% steps of x and memoized: called per tick per replicated store, and the
   // curve is smooth enough that the step is far below sampling noise.
   const k = Math.round(dlog(writeRps * lagSec) * 100);

@@ -236,6 +236,8 @@ export function simulate(input: SimInput): SimResult {
   const rng = new Rng(seed, 1);
   const noiseRng = new Rng(seed, 2);
   const keys: ZipfBins = zipfBins(sc.keyspace.keys, sc.keyspace.zipf);
+  const writeSkewed = sc.keyspace.writeZipf === undefined || sc.keyspace.writeZipf === sc.keyspace.zipf;
+  const keysW: ZipfBins = writeSkewed ? keys : zipfBins(sc.keyspace.keys, sc.keyspace.writeZipf!);
   const staticBins = zipfBins(models.cdn.staticObjects, models.cdn.staticZipf);
   const valueKB = sc.keyspace.valueKB;
   const net = models.network;
@@ -418,6 +420,36 @@ export function simulate(input: SimInput): SimResult {
       detectTicks[n.index] = c.healthCheckIntervalSec * c.unhealthyThreshold * TPS;
     } else if (n.kind === 'dns') detectTicks[n.index] = (n.config as NodeConfigMap['dns']).ttlSec * TPS;
     else detectTicks[n.index] = models.service.detectDeadSec * TPS;
+  }
+  // When part of a node dies (an AZ inside a region box), whoever balances across its
+  // instances has to notice: an LB in front uses its health checks, anything else uses
+  // service discovery's default.
+  // A store whose every reader also reads through a cache only sees misses, and the cache
+  // keeps exactly the hot keys. Key skew on its partitions is then mostly gone.
+  const behindCache = new Uint8Array(N);
+  for (const n of nodes) {
+    if (n.kind !== 'sql' && n.kind !== 'nosql') continue;
+    let readers = 0;
+    let cached = 0;
+    for (const ei of n.in) {
+      const e = edges[ei];
+      if (!(e.mask & (1 << CLS.read)) || e.kind === 'replication') continue;
+      readers++;
+      const src = nodes[e.src];
+      if (src.out.some((oi) => nodes[edges[oi].dst].kind === 'cache' && edges[oi].mask & (1 << CLS.read))) cached++;
+    }
+    behindCache[n.index] = readers > 0 && cached === readers ? 1 : 0;
+  }
+  const missShare = (key: string, S: number, raw: number, i: number) =>
+    behindCache[i] && (key === 'hash_id' || key === 'none') ? Math.min(raw, 1.05 / Math.max(1, S)) : raw;
+  const partialDetectTicks = new Int32Array(N);
+  for (const n of nodes) {
+    let t = models.service.detectDeadSec * TPS;
+    for (const ei of n.in) {
+      const src = nodes[edges[ei].src];
+      if (src.kind === 'lb') t = Math.min(t, detectTicks[src.index]);
+    }
+    partialDetectTicks[n.index] = t;
   }
 
   /* ---------- outputs ---------- */
@@ -989,7 +1021,7 @@ export function simulate(input: SimInput): SimResult {
       return;
     }
     // Requests to instances that died but haven't been noticed yet fail fast.
-    const undetected = tick - s.aliveDropTick < models.service.detectDeadSec * TPS ? s.aliveDropFrac : 0;
+    const undetected = tick - s.aliveDropTick < partialDetectTicks[i] ? s.aliveDropFrac : 0;
 
     switch (n.kind) {
       case 'client':
@@ -1056,8 +1088,11 @@ export function simulate(input: SimInput): SimResult {
       case 'worker': {
         const cfg = n.config as NodeConfigMap['worker'];
         const warm = Math.max(0, (s.instances - pendingCount(s)) * s.aliveFrac);
+        // Each message holds a slot for processing plus its downstream calls (Little's law),
+        // weighted by the classes actually flowing.
         let dm = 0;
-        for (let c = 0; c < NCLS; c++) dm = Math.max(dm, downMean[b + c]);
+        if (lt > 0) for (let c = 0; c < NCLS; c++) dm += (lam[b + c] / lt) * downMean[b + c];
+        else for (let c = 0; c < NCLS; c++) dm = Math.max(dm, downMean[b + c]);
         s.consumerCap = (warm * cfg.concurrency * 1000) / (cfg.processingMs + models.worker.fixedMs + dm);
         s.capacity = s.consumerCap;
         s.util = s.consumerCap > 0 ? lt / s.consumerCap : 0;
@@ -1073,9 +1108,8 @@ export function simulate(input: SimInput): SimResult {
         // Refill after a flush: every miss loads a key.
         s.fill = Math.min(s.capKeys * s.aliveFrac, s.fill + lr * (1 - s.hit) * DT);
         const base = cacheHitRatio(keys, s.fill, cfg.eviction, lr, cfg.ttlSec);
-        const rw = lr / Math.max(1e-9, lr + lw);
-        const h = (hot > 0 ? hot + (1 - hot) * base : base) * rw;
-        s.hit = lr > 0 ? h : s.fill >= s.capKeys * 0.999 ? base * rw : base * rw;
+        // Read hit ratio: what cache-aside callers route on. Writes (set/invalidate) are not misses.
+        s.hit = hot > 0 ? hot + (1 - hot) * base : base;
         // Throughput: the node holding the hot key sees its share; reads can go to replicas.
         const perNode = models.cache.opsPerSecPerNode;
         const hotNodeShare = hot + (1 - hot) / Math.max(1, nodesAlive);
@@ -1100,8 +1134,8 @@ export function simulate(input: SimInput): SimResult {
         const primaryDown = s.primaryDownUntil > tick;
         const replicas = Math.max(0, cfg.readReplicas - s.replicasKilled);
         const readsToReplicas = cfg.readFromReplicas && replicas > 0;
-        const hotW = hottestShardShare(cfg.shardKey, cfg.shards, keys, hot, 'write');
-        const hotR = hottestShardShare(cfg.shardKey, cfg.shards, keys, hot, 'read');
+        const hotW = hottestShardShare(cfg.shardKey, cfg.shards, keysW, writeSkewed ? hot : 0, 'write');
+        const hotR = missShare(cfg.shardKey, cfg.shards, hottestShardShare(cfg.shardKey, cfg.shards, keys, hot, 'read'), i);
         s.hotShare = hotW;
         const shardCapMs = vcpu * 1000; // vcpu-ms per second per instance
         // Primary on the hottest shard.
@@ -1175,7 +1209,7 @@ export function simulate(input: SimInput): SimResult {
         }
         const servedByReplicas = readsToReplicas || leader >= 0;
         const writeRateAll = leader >= 0 ? lam[leader * NCLS + CLS.write] + lw : lw;
-        s.stale = servedByReplicas ? lr * (1 - ownFail[b + CLS.read]) * staleFraction(keys, writeRateAll, s.lagSec) : 0;
+        s.stale = servedByReplicas ? lr * (1 - ownFail[b + CLS.read]) * staleFraction(keys, writeRateAll, s.lagSec, keysW) : 0;
         if (cfg.replication === 'sync' && leader < 0) s.stale = 0;
         for (let c = 0; c < NCLS; c++) ownFail[b + c] = 1 - (1 - ownFail[b + c]) * (1 - undetected);
         break;
@@ -1184,8 +1218,8 @@ export function simulate(input: SimInput): SimResult {
         const cfg = n.config as NodeConfigMap['nosql'];
         const m = models.nosql;
         const sf = m.sizeFactor[cfg.nodeSize];
-        const hotR = hottestShardShare(cfg.partitionKey, cfg.partitions, keys, hot, 'read');
-        const hotW = hottestShardShare(cfg.partitionKey, cfg.partitions, keys, hot, 'write');
+        const hotR = missShare(cfg.partitionKey, cfg.partitions, hottestShardShare(cfg.partitionKey, cfg.partitions, keys, hot, 'read'), i);
+        const hotW = hottestShardShare(cfg.partitionKey, cfg.partitions, keysW, writeSkewed ? hot : 0, 'write');
         s.hotShare = Math.max(hotR, hotW);
         const util = (lr * hotR) / (m.readsPerPartition * sf) + (lw * hotW) / (m.writesPerPartition * sf);
         s.util = util;
@@ -1213,7 +1247,7 @@ export function simulate(input: SimInput): SimResult {
         setLat(lat[b + CLS.static], m.fixedMs, 0, 0, 1, muMs * sf);
         for (let c = 0; c < NCLS; c++) ownFail[b + c] = 1 - (1 - fail) * (1 - throttle);
         s.rejectFrac = throttle;
-        s.stale = cfg.consistency === 'one' && RF > 1 ? lr * staleFraction(keys, lw, m.replicationLagSec) : 0;
+        s.stale = cfg.consistency === 'one' && RF > 1 ? lr * staleFraction(keys, lw, m.replicationLagSec, keysW) : 0;
         break;
       }
       case 'object_storage': {

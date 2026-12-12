@@ -106,8 +106,10 @@ export function nodeCostLines(
       const nodes = c.shards * (1 + c.replicas);
       return [{ label: `${nodes} × ${c.nodeSize} search nodes`, usd: nodes * r.searchNodeMonth[c.nodeSize] }];
     }
-    case 'external_api':
-      return [{ label: 'Third-party calls', usd: (perMonth(total) / 1000) * r.externalPerThousand }];
+    case 'external_api': {
+      const c = n.config as NodeConfigMap['external_api'];
+      return [{ label: 'Third-party calls', usd: (perMonth(total) / 1000) * c.usdPer1k }];
+    }
   }
 }
 

@@ -133,7 +133,13 @@ export function runChecks(design: Design, checks: Check[], models: ModelSet = MO
         const cls = CLS[ch.class as RequestClass];
         const through = new Set<NodeKind>(ch.throughAny);
         const reached = follow(g, cls, clientsOf(g), (n) => through.has(n.kind));
-        const hits = [...reached].filter((i) => ch.toKinds.includes(g.nodes[i].kind));
+        // Cache-aside: a caller that also talks to one of the `through` kinds only reaches the
+        // store on a miss, so that edge counts as guarded.
+        const ce = classEdges(g, cls);
+        const guards = (src: number) => g.nodes[src].out.some((ei) => ce.has(ei) && through.has(g.nodes[g.edges[ei].dst].kind));
+        const hits = [...reached].filter(
+          (i) => ch.toKinds.includes(g.nodes[i].kind) && g.nodes[i].in.some((ei) => ce.has(ei) && reached.has(g.edges[ei].src) && !guards(g.edges[ei].src)),
+        );
         if (hits.length === 0) passed = true;
         else if (ch.orServiceFlag) {
           const onPath = canReach(g, cls, new Set(hits));
@@ -151,7 +157,8 @@ export function runChecks(design: Design, checks: Check[], models: ModelSet = MO
         const cls = CLS[ch.class as RequestClass];
         const reached = follow(g, cls, clientsOf(g), () => false);
         const stores = new Set([...reached].filter((i) => DATASTORE_KINDS.includes(g.nodes[i].kind)));
-        const onPath = canReach(g, cls, stores);
+        // With no datastore (a stateless proxy), every node the request crosses is on the path.
+        const onPath = stores.size > 0 ? canReach(g, cls, stores) : reached;
         const weak: string[] = [];
         for (const i of reached) {
           if (!onPath.has(i)) continue;
@@ -162,7 +169,7 @@ export function runChecks(design: Design, checks: Check[], models: ModelSet = MO
             nodeIds.push(n.origId);
           }
         }
-        passed = weak.length === 0 && stores.size > 0;
+        passed = weak.length === 0 && reached.size > 1;
         if (!passed && weak.length) message = `${ch.message} (${weak.slice(0, 3).join('; ')})`;
         break;
       }

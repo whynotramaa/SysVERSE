@@ -68,7 +68,6 @@ export interface CostRates {
   queuePartitionMonth: number;
   queuePerMillion: number;
   searchNodeMonth: Record<DbSize, number>;
-  externalPerThousand: number;
   egressInternetGB: number;
   egressCrossRegionGB: number;
 }
@@ -76,7 +75,7 @@ export interface CostRates {
 const rtt = (a: Region, b: Region) => [a, b].sort().join('|');
 
 export const MODELS_V1: ModelSet = {
-  version: '2',
+  version: '3',
   network: {
     sameAzMs: 0.3,
     crossAzMs: 1.2,
@@ -148,7 +147,6 @@ export const MODELS_V1: ModelSet = {
     queuePartitionMonth: 14.6,
     queuePerMillion: 0.4,
     searchNodeMonth: { small: 90, medium: 180, large: 360, xlarge: 720 },
-    externalPerThousand: 0.5,
     egressInternetGB: 0.09,
     egressCrossRegionGB: 0.02,
   },

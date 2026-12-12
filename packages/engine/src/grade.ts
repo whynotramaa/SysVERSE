@@ -196,7 +196,7 @@ export function grade(input: GradeInput): GradeReport {
   /* ---- cost ---- */
   const costUsd = vis.length ? Math.max(...runs.filter((r) => !r.hidden).map((r) => r.result.summary.monthlyCostUsd)) : 0;
   const budget = lv.budgetUsdMonth;
-  const ref = input.referenceCostUsd ?? budget * 0.6;
+  const ref = input.referenceCostUsd ?? lv.referenceCostUsd ?? budget * 0.6;
   let costScore: number;
   if (costUsd > budget) {
     costScore = 0;

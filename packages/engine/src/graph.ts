@@ -141,13 +141,18 @@ export function splitPreference(dst: NodeKind, cls: number): number {
   return dst === 'cdn' || dst === 'object_storage' ? 0 : 2;
 }
 
+const MANAGED_REGIONAL: NodeKind[] = ['lb', 'gateway', 'queue', 'object_storage'];
+
 function placement(
   node: DesignNode,
   groups: Map<string, Design['groups'][number]>,
   defaultRegion: Region,
 ): { region: Region; az: string; placed: boolean } {
   const g = node.parentId ? groups.get(node.parentId) : undefined;
-  if (!g) return { region: defaultRegion, az: 'a', placed: false };
+  // Managed regional services (load balancers, gateways, queues, object storage) are
+  // multi-AZ by construction, even outside a region box. Your own compute and stores
+  // outside a box land in one AZ.
+  if (!g) return { region: defaultRegion, az: MANAGED_REGIONAL.includes(node.kind) ? 'spread' : 'a', placed: false };
   if (g.kind === 'az') return { region: g.region, az: g.az ?? 'a', placed: true };
   return { region: g.region, az: 'spread', placed: true };
 }
