@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button, Segmented, Tag, Alert } from '@kitionstage/tessera/ui';
+import { Button, Segmented, Tag, Alert, Textarea } from '@kitionstage/tessera/ui';
 
 const api = async (url: string, method = 'GET', json?: unknown) => {
   const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined });
@@ -21,6 +21,8 @@ export function AdminClient() {
   const [probs, setProbs] = useState<Prob[]>([]);
   const [models, setModels] = useState<Model[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ slug: string; text: string } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -81,22 +83,62 @@ export function AdminClient() {
       )}
 
       {tab === 'problems' && (
-        <ul className="ss-list">
-          {probs.map((p) => (
-            <li key={`${p.slug}@${p.version}`} className="ss-list-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <div className="ss-stack" style={{ ['--gap' as string]: '4px' }}>
-                <h3>{p.title}</h3>
-                <span className="ss-small ss-muted">
-                  {p.slug} · v{p.version}
-                  {p.harness === null ? ' · harness not run' : p.harness ? ' · harness passed' : ' · harness failed'}
-                </span>
-              </div>
-              {p.builtIn ? <Tag tone="neutral">Built in</Tag> : <Button size="sm" variant={p.published ? 'secondary' : 'primary'} onClick={() => act(() => api('/api/admin/problems', 'PATCH', { slug: p.slug, version: p.version, published: !p.published }))}>
-                {p.published ? 'Unpublish' : 'Publish'}
-              </Button>}
-            </li>
-          ))}
-        </ul>
+        <>
+          {saved && <Alert tone="success" title={saved} />}
+          <ul className="ss-list">
+            {probs.map((p) => (
+              <li key={`${p.slug}@${p.version}`}>
+                <div className="ss-list-row" style={{ gridTemplateColumns: '1fr auto' }}>
+                  <div className="ss-stack" style={{ ['--gap' as string]: '4px' }}>
+                    <h3>{p.title}</h3>
+                    <span className="ss-small ss-muted">
+                      {p.slug} · v{p.version}
+                      {p.builtIn ? ' · built in' : p.published ? ' · published' : ' · draft'}
+                    </span>
+                  </div>
+                  <div className="ss-row">
+                    <Button size="sm" variant="ghost" onClick={() => act(async () => { const j = await api(`/api/admin/problems/${p.slug}`); setSaved(null); setEditing({ slug: p.slug, text: JSON.stringify(j.spec, null, 2) }); })}>
+                      Edit
+                    </Button>
+                    {!p.builtIn && (
+                      <Button size="sm" variant={p.published ? 'secondary' : 'primary'} onClick={() => act(() => api('/api/admin/problems', 'PATCH', { slug: p.slug, version: p.version, published: !p.published }))}>
+                        {p.published ? 'Unpublish' : 'Publish'}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                {editing?.slug === p.slug && (
+                  <div className="ss-stack" style={{ ['--gap' as string]: '12px', padding: '0 8px 28px' }}>
+                    <p className="ss-small ss-muted">Saving creates a new draft version. It goes live only when you publish it, and grades already given stay pinned to the version that produced them.</p>
+                    <Textarea value={editing.text} onChange={(e) => setEditing({ slug: p.slug, text: e.target.value })} rows={24} className="mono" spellCheck={false} data-testid="spec-editor" />
+                    <div className="ss-row">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() =>
+                          act(async () => {
+                            let spec: unknown;
+                            try {
+                              spec = JSON.parse(editing.text);
+                            } catch {
+                              throw new Error('That is not valid JSON.');
+                            }
+                            const j = await api(`/api/admin/problems/${p.slug}`, 'POST', { spec });
+                            setEditing(null);
+                            setSaved(`Saved ${p.slug} as draft v${j.version}. Publish it from the list when you are ready.`);
+                          })
+                        }
+                      >
+                        Save as draft
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {tab === 'models' && (
