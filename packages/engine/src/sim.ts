@@ -231,7 +231,8 @@ export function simulate(input: SimInput): SimResult {
   const edges = g.edges;
   const ticks = Math.round(sc.durationSec * TPS);
   const seconds = Math.ceil(sc.durationSec);
-  const K = input.samplesPerTick ?? 40;
+  // Long runs carry plenty of samples across time, so fewer per tick keeps a 600 s run inside budget.
+  const K = input.samplesPerTick ?? (sc.durationSec > 300 ? 24 : 40);
   const rng = new Rng(seed, 1);
   const noiseRng = new Rng(seed, 2);
   const keys: ZipfBins = zipfBins(sc.keyspace.keys, sc.keyspace.zipf);

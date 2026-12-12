@@ -76,7 +76,7 @@ export interface CostRates {
 const rtt = (a: Region, b: Region) => [a, b].sort().join('|');
 
 export const MODELS_V1: ModelSet = {
-  version: '1',
+  version: '2',
   network: {
     sameAzMs: 0.3,
     crossAzMs: 1.2,

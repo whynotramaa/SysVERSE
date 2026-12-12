@@ -139,11 +139,19 @@ export function cacheHitRatio(b: ZipfBins, capacityKeys: number, eviction: Evict
  */
 export function staleFraction(b: ZipfBins, writeRps: number, lagSec: number): number {
   if (writeRps <= 0 || lagSec <= 0) return 0;
-  const x = writeRps * lagSec;
+  // Quantized to 1% steps of x and memoized: called per tick per replicated store, and the
+  // curve is smooth enough that the step is far below sampling noise.
+  const k = Math.round(dlog(writeRps * lagSec) * 100);
+  const memo = (staleMemo.get(b) ?? staleMemo.set(b, new Map()).get(b))!;
+  const hit = memo.get(k);
+  if (hit !== undefined) return hit;
+  const x = dexp(k / 100);
   let s = 0;
   for (let i = 0; i < b.len; i++) s += b.weight[i] * (1 - dexp(-b.q[i] * x));
+  memo.set(k, s);
   return s;
 }
+const staleMemo = new WeakMap<ZipfBins, Map<number, number>>();
 
 const COUNTRY_SHARES = [0.3, 0.11, 0.08, 0.06, 0.05, 0.045, 0.04, 0.035, 0.03, 0.027, 0.024, 0.021, 0.019, 0.017, 0.015];
 
