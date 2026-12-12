@@ -29,9 +29,10 @@ export const PROBLEM_INPUTS = [
   rideMatching,
 ];
 /** Parsed problems, with autosized reference designs (src/reference/tuned.ts) where present. */
-export const PROBLEMS = PROBLEM_INPUTS.map((p) =>
+export const PROBLEMS = PROBLEM_INPUTS.map((p, i) =>
   Problem.parse({
     ...p,
+    free: i < 4,
     levels: p.levels.map((l) => ({ ...l, ...(COSTS[p.slug]?.[String(l.level)] ?? {}) })),
     referenceDesigns: { ...p.referenceDesigns, ...(TUNED[p.slug] ?? {}) },
   }),
@@ -43,3 +44,7 @@ export * from './build';
 export * as scenarios from './scenarios';
 export * from './lessons';
 export { autosize } from './autosize';
+export * from './pipeline';
+
+/** Free tier: the first four problems. Everything else needs Pro for graded submissions. */
+export const FREE_PROBLEM_SLUGS: readonly string[] = PROBLEMS.filter((p) => p.free).map((p) => p.slug);

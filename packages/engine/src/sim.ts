@@ -13,7 +13,7 @@ import {
   Scenario as ScenarioSchema,
 } from '@syssim/schema';
 import { compile, type CompiledGraph, type CNode, type CEdge, CLS, NCLS, eligibleSplit, CLASS_NAMES, KIND_LABEL, GLOBAL_KINDS } from './graph';
-import { type ModelSet, MODELS_V1, ENGINE_VERSION, regionRtt } from './models';
+import { type ModelSet, MODELS_V1, ENGINE_VERSION, engineVersionOf, regionRtt } from './models';
 import { Rng } from './prng';
 import { dpow, dsin, PI, roundTo, clamp } from './dmath';
 import { type Lat, newLat, setLat, latMean, latTail, latSample, mmcWait } from './queueing';
@@ -1956,8 +1956,8 @@ export function simulate(input: SimInput): SimResult {
   const scenarioHash = hashOf({ ...sc, chaos: allChaos });
   const meanOffered = sumOffered / ticks;
   const res: SimResult = {
-    key: resultKey(designHash, scenarioHash, seed),
-    engineVersion: ENGINE_VERSION,
+    key: resultKey(designHash, scenarioHash, seed, engineVersionOf(models)),
+    engineVersion: engineVersionOf(models),
     designHash,
     scenarioId: sc.id,
     seed,

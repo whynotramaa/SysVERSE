@@ -282,7 +282,7 @@ export function grade(input: GradeInput): GradeReport {
     problemSlug: problem.slug,
     problemVersion: problem.version,
     level: lv.level,
-    engineVersion: ENGINE_VERSION,
+    engineVersion: runs[0]?.result.engineVersion ?? ENGINE_VERSION,
     designHash: designHashOf(design),
     checks,
     verdicts,
@@ -316,4 +316,32 @@ function fmtNum(x: number): string {
   if (x >= 1e6) return `${roundTo(x / 1e6, 2)}M`;
   if (x >= 1e3) return `${roundTo(x / 1e3, 1)}k`;
   return `${roundTo(x, 1)}`;
+}
+
+/**
+ * Fold a late LLM writeup score into an existing report without re-simulating.
+ * Same arithmetic as grade(); the score only adds the writeup dimension's weight.
+ */
+export function withWriteupScore(report: GradeReport, problem: Problem, llmWriteupScore: number): GradeReport {
+  const r = problem.rubric;
+  const s = report.scores;
+  const failedErrors = report.checks.filter((c) => !c.passed && c.severity === 'error').length;
+  const resilienceNull = !report.verdicts.some((v) => v.hidden);
+  let wSlo = r.slo;
+  let wRes = r.resilience;
+  if (resilienceNull) {
+    wSlo += wRes;
+    wRes = 0;
+  }
+  const w = clamp(llmWriteupScore / 10, 0, 1);
+  const parts: [number, number][] = [
+    [wSlo, s.slo],
+    [wRes, s.resilience],
+    [r.cost, s.cost],
+    [r.estimates, s.estimates],
+    [r.writeup, w],
+  ];
+  const maxTotal = parts.reduce((a, [x]) => a + x, 0);
+  const total = parts.reduce((a, [x, y]) => a + x * y, 0) * (1 - Math.min(0.4, 0.1 * failedErrors));
+  return { ...report, scores: { ...s, writeup: roundTo(w, 4), total: roundTo(total, 2), maxTotal: roundTo(maxTotal, 2) } };
 }

@@ -152,7 +152,9 @@ export const MODELS_V1: ModelSet = {
   },
 };
 
-export const ENGINE_VERSION = '1.0.0+models.' + MODELS_V1.version;
+export const ENGINE_CORE_VERSION = '1.0.0';
+export const engineVersionOf = (m: ModelSet) => ENGINE_CORE_VERSION + '+models.' + m.version;
+export const ENGINE_VERSION = engineVersionOf(MODELS_V1);
 
 export function regionRtt(models: ModelSet, a: Region, b: Region): number {
   if (a === b) return 0;
