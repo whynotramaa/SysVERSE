@@ -39,6 +39,7 @@ export function RoomsClient({ problems }: { problems: { slug: string; title: str
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [level, setLevel] = useState('1');
+  const [priv, setPriv] = useState(false);
   const [code, setCode] = useState('');
   const [team, setTeam] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export function RoomsClient({ problems }: { problems: { slug: string; title: str
 
   const create = () =>
     run('create', async () => {
-      const j = await api('/api/rooms', { method: 'POST', json: { type, title: title.trim() || `${TYPE_LABEL[type]} room`, problemSlug: slug || null, level: Number(level), isPrivate: true } });
+      const j = await api('/api/rooms', { method: 'POST', json: { type, title: title.trim() || `${TYPE_LABEL[type]} room`, problemSlug: slug || null, level: Number(level), isPrivate: type === 'interview' ? true : priv } });
       router.push(`/rooms/${j.id}`);
     });
   const join = () =>
@@ -136,6 +137,16 @@ export function RoomsClient({ problems }: { problems: { slug: string; title: str
                       Level {l}
                     </option>
                   ))}
+                </Select>
+              )}
+            </Field>
+          )}
+          {type !== 'interview' && (
+            <Field label="Visibility">
+              {({ id }: { id: string }) => (
+                <Select id={id} value={priv ? 'private' : 'open'} onChange={(e) => setPriv(e.target.value === 'private')} data-testid="room-visibility">
+                  <option value="open">Open: anyone with the code can join</option>
+                  <option value="private">Private: hidden from listings (Pro)</option>
                 </Select>
               )}
             </Field>

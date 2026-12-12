@@ -5,8 +5,8 @@ import { sendMagicLink } from '@/lib/server/mail';
 import { appUrl, isDev } from '@/lib/server/db';
 
 export const POST = route({ body: z.object({ email: z.email().max(200), next: z.string().max(500).optional() }) }, async ({ req, body }) => {
-  limit('magic:ip:' + clientIp(req), 10, 15 * 60_000);
-  limit('magic:email:' + body.email.toLowerCase(), 4, 15 * 60_000);
+  limit('magic:ip:' + clientIp(req), isDev ? 1000 : 10, 15 * 60_000);
+  limit('magic:email:' + body.email.toLowerCase(), isDev ? 1000 : 4, 15 * 60_000);
   const token = await createMagicLink(body.email, safeNext(body.next));
   const url = `${appUrl()}/auth/verify?token=${token}`;
   const { delivered } = await sendMagicLink(body.email, url);

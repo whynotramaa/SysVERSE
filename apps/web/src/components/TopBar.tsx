@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { IconButton, MenuButton, MenuItem, MenuSeparator, Avatar, Button } from '@kitionstage/tessera/ui';
-import { MoonIcon, SunIcon, NetworkIcon, LogOutIcon, SettingsIcon, CircleUserRoundIcon, ShieldCheckIcon } from '@kitionstage/tessera/icons/react';
+import { MoonIcon, SunIcon, NetworkIcon, LogOutIcon, SettingsIcon, CircleUserRoundIcon, ShieldCheckIcon, FolderIcon, ClipboardCheckIcon } from '@kitionstage/tessera/icons/react';
 import { applyTheme, currentTheme, type Theme } from './theme';
 
 export interface TopBarUser {
@@ -61,6 +61,8 @@ export function TopBar({ user }: { user: TopBarUser | null }) {
             </button>
           )}
         >
+          <MenuItem icon={FolderIcon} label="Your designs" onSelect={() => (location.href = '/designs')} />
+          <MenuItem icon={ClipboardCheckIcon} label="Submissions" onSelect={() => (location.href = '/submissions')} />
           <MenuItem icon={CircleUserRoundIcon} label="Profile" onSelect={() => (location.href = `/u/${user.handle}`)} />
           <MenuItem icon={SettingsIcon} label="Settings and plan" onSelect={() => (location.href = '/settings')} />
           {user.isAdmin && <MenuItem icon={ShieldCheckIcon} label="Admin" onSelect={() => (location.href = '/admin')} />}

@@ -556,7 +556,7 @@ function Board({ info, revealed }: { info: Info; revealed: boolean }) {
               <td>
                 <Link href={`/submissions/${b.submissionId}`}>{b.team}</Link>
               </td>
-              <td>{b.status === 'done' ? <>{b.totalScore}{b.passed ? ' ✓' : ''}</> : <span className="ss-muted">{b.status}</span>}</td>
+              <td>{b.status === 'graded' ? <>{b.totalScore}{b.passed ? ' ✓' : ''}</> : <span className="ss-muted">{b.status}</span>}</td>
               <td>{b.costUsdMonth != null ? `$${Math.round(b.costUsdMonth).toLocaleString()}` : '–'}</td>
             </tr>
           ))}
@@ -587,7 +587,7 @@ function HostConsole(p: Props & { info: Info; live: RoomLive; reload: () => Prom
 
   // Results arrive from the grader; poll the board while any team is still being graded.
   useEffect(() => {
-    if (!info.board.some((b) => b.status !== 'done' && b.status !== 'failed')) return;
+    if (!info.board.some((b) => b.status !== 'graded' && b.status !== 'failed')) return;
     const t = setInterval(() => void p.reload(), 3000);
     return () => clearInterval(t);
   }, [info.board, p]);
@@ -682,7 +682,7 @@ function HostConsole(p: Props & { info: Info; live: RoomLive; reload: () => Prom
                       <span className="ss-small ss-muted">{t.people.join(', ')}</span>
                     </div>
                     <div className="ss-list-meta">
-                      {b ? b.status === 'done' ? <Tag tone={b.passed ? 'success' : 'neutral'}>{b.totalScore} / 100</Tag> : <Tag tone="info">{b.status}</Tag> : null}
+                      {b ? b.status === 'graded' ? <Tag tone={b.passed ? 'success' : 'neutral'}>{b.totalScore} / 100</Tag> : <Tag tone="info">{b.status}</Tag> : null}
                       <div className="ss-row" style={{ ['--gap' as string]: '4px' }}>
                         {t.designId && (
                           <Link className="ss-small" href={`/d/${t.designId}`} target="_blank">
