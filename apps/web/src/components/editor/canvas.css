@@ -1,0 +1,55 @@
+.ss-canvas { position: relative; width: 100%; height: 100%; --ss-edge: var(--kui-text-subtle); }
+.ss-canvas .react-flow { background: var(--kit-canvas); --xy-background-color: var(--kit-canvas); --xy-node-border-radius: 10px; --xy-controls-button-background-color: var(--kit-surface); --xy-controls-button-color: var(--kit-text); --xy-controls-button-border-color: var(--kit-border); --xy-controls-button-background-color-hover: var(--kit-surface-muted); --xy-minimap-background-color: var(--kit-surface); --xy-minimap-mask-background-color: color-mix(in srgb, var(--kit-canvas) 70%, transparent); --xy-selection-background-color: var(--kit-primary-soft); --xy-selection-border: 1px dashed var(--kit-primary); }
+.ss-canvas .react-flow__node { font-family: var(--kit-font-sans); }
+.ss-canvas .react-flow__node-sys:focus-visible { outline: none; }
+.ss-canvas .react-flow__node-sys:focus-visible .ss-node { outline: 2px solid var(--kit-primary); outline-offset: 2px; }
+.ss-canvas .react-flow__controls { box-shadow: var(--kit-shadow-card); border-radius: var(--kit-radius-control); overflow: hidden; }
+.ss-canvas .react-flow__controls-button { border-bottom-color: var(--kit-border); }
+.ss-minimap { border-radius: var(--kit-radius-control); overflow: hidden; box-shadow: var(--kit-shadow-card); }
+
+.ss-node {
+  width: 184px; min-height: 76px; padding: 10px 12px; border-radius: var(--kit-radius-card); position: relative;
+  background: var(--kit-surface); border: 1px solid transparent; color: var(--kit-text);
+  box-shadow: var(--kit-shadow-card); transition: border-color 120ms, box-shadow 120ms;
+}
+.ss-node.is-selected { border-color: var(--kit-primary); box-shadow: 0 0 0 3px var(--kit-primary-soft); }
+.ss-node.is-highlighted { box-shadow: var(--kit-shadow-card), 0 0 0 3px var(--kit-primary-soft); }
+.ss-node[style*='--remote'] { box-shadow: 0 0 0 2px var(--remote); }
+.ss-node.band-sat, .ss-node.band-err, .ss-node.band-down { border-color: var(--ss-bad); }
+.ss-node.band-hot { border-color: var(--ss-warn); }
+.ss-node.band-down { background: repeating-linear-gradient(135deg, var(--kit-surface), var(--kit-surface) 8px, var(--kui-danger-soft) 8px, var(--kui-danger-soft) 16px); }
+.ss-node.has-error { border-color: var(--ss-bad); border-style: dashed; }
+.ss-node-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ss-node-icon { width: 24px; height: 24px; flex: none; border-radius: var(--kui-radius-md); display: grid; place-items: center; color: var(--kit-text); background: var(--kit-canvas); }
+.ss-node-label { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.ss-node-issue { font-weight: 700; font-size: 12px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 99px; border: 1.5px solid currentColor; }
+.ss-node-sub { font-size: 11px; color: var(--kit-text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-node-stats { margin-top: 6px; }
+.ss-meter { height: 6px; border-radius: 99px; background: var(--kit-canvas); overflow: hidden; position: relative; }
+.ss-meter-fill { height: 100%; border-radius: 99px; transition: width 140ms linear; }
+.ss-meter.pattern-stripes .ss-meter-fill { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.45) 0 3px, transparent 3px 6px) !important; background-color: var(--ss-bad) !important; }
+.ss-meter.pattern-dots .ss-meter-fill { background-image: radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.2px) !important; background-size: 4px 4px !important; background-color: var(--ss-warn) !important; }
+.ss-meter.pattern-cross .ss-meter-fill { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.5) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.5) 0 2px, transparent 2px 5px) !important; background-color: var(--ss-bad) !important; }
+.ss-node-nums { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10.5px; margin-top: 4px; color: var(--kit-text-muted); }
+.ss-node-nums > span:first-child { color: var(--kit-text); font-weight: 600; }
+.ss-node-remote { position: absolute; top: -18px; right: 6px; font-size: 10px; color: white; padding: 1px 6px; border-radius: 5px 5px 0 0; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.ss-handle { width: 10px !important; height: 10px !important; background: var(--kit-surface) !important; border: 1.5px solid var(--kui-text-subtle) !important; }
+.ss-handle:hover { border-color: var(--kit-primary) !important; }
+
+.ss-group { width: 100%; height: 100%; border-radius: 16px; border: 1.5px dashed var(--kit-border); background: color-mix(in srgb, var(--kit-surface) 45%, transparent); }
+.ss-group-az { border-style: dotted; background: color-mix(in srgb, var(--kit-surface) 55%, transparent); }
+.ss-group.is-selected { border-color: var(--kit-primary); }
+.ss-group-label { position: absolute; top: 8px; left: 12px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--kit-text-muted); pointer-events: none; }
+.ss-resize-line { border-color: var(--kit-primary) !important; }
+.ss-resize-handle { background: var(--kit-primary) !important; border: 0 !important; width: 8px !important; height: 8px !important; border-radius: 2px; }
+.react-flow__node-group { background: transparent !important; border: 0 !important; padding: 0 !important; }
+
+.ss-edge-label { position: absolute; pointer-events: none; display: flex; gap: 4px; font-size: 10px; padding: 1px 6px; border-radius: var(--kui-radius-md); background: var(--kit-canvas); color: var(--kit-text-muted); white-space: nowrap; }
+.ss-edge-label.is-bad { color: var(--ss-bad); background: var(--kui-danger-soft); }
+.ss-edge-kind { font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.ss-particle { opacity: .9; }
+@media (prefers-reduced-motion: reduce) { .ss-particle { display: none; } .ss-meter-fill { transition: none; } }
+
+.ss-cursors { position: absolute; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+.ss-cursor { position: absolute; top: 0; left: 0; transition: transform 80ms linear; }
+.ss-cursor span { position: absolute; left: 14px; top: 12px; background: var(--c); color: white; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }

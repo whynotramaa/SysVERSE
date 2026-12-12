@@ -16,7 +16,7 @@ const safe = (key: string) => {
   return key;
 };
 
-export function localStorage(dir = process.env.STORAGE_DIR ?? path.join(process.cwd(), '.storage')): Storage {
+export function localStorage(dir = process.env.STORAGE_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), '.storage')): Storage {
   return {
     async put(key, body) {
       const p = path.join(dir, safe(key));

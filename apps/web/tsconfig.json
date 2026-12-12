@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] },
+    "allowJs": false,
+    "noEmit": true,
+    "incremental": true
+  },
+  "include": ["next-env.d.ts", "src", ".next/types/**/*.ts", "e2e"],
+  "exclude": ["node_modules"]
+}
