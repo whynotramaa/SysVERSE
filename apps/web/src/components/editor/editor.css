@@ -13,9 +13,10 @@
 .ss-canvas-empty p { max-width: 380px; text-align: center; color: var(--kit-text-muted); line-height: 1.6; }
 
 /* Floating component rail over the canvas. */
-.ss-palette { position: absolute; z-index: 5; top: 16px; left: 16px; max-height: calc(100% - 32px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--kit-surface); border-radius: var(--kit-radius-card); border: 1px solid var(--kit-border); scrollbar-width: none; }
+.ss-palette { position: absolute; z-index: 5; top: 16px; left: 16px; max-height: calc(100% - 32px); overflow: auto; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px; background: var(--kit-surface); border-radius: var(--kit-radius-card); border: 1px solid var(--kit-border); scrollbar-width: none; }
 .ss-palette-group { display: flex; flex-direction: column; gap: 2px; }
-.ss-palette-group + .ss-palette-group { border-top: 1px solid var(--kit-border); padding-top: 6px; }
+.ss-palette-group { padding-bottom: 6px; border-bottom: 1px solid var(--kit-border); }
+.ss-palette-group:last-child { border-bottom: 0; padding-bottom: 0; }
 .ss-palette-item { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--kit-radius-control); cursor: grab; color: var(--kit-text); }
 .ss-palette-item:hover { background: var(--kui-hover); }
 .ss-palette-item:active { background: var(--kui-pressed); }
@@ -70,10 +71,13 @@
 }
 @media (max-width: 900px) {
   .ss-editor { height: auto; }
+  .ss-editor-head { padding: 10px 16px; gap: 6px; }
   .ss-editor-body { grid-template-columns: 1fr; }
-  .ss-palette { flex-direction: row; top: auto; bottom: 12px; max-width: calc(100% - 24px); overflow-x: auto; }
+  .ss-palette { flex-direction: row; flex-wrap: nowrap; top: auto; bottom: 12px; left: 12px; right: 12px; max-height: none; max-width: none; overflow-x: auto; overflow-y: hidden; padding: 6px; }
+  .ss-palette-group { flex: none; }
   .ss-palette-group { flex-direction: row; }
-  .ss-palette-group + .ss-palette-group { border-top: 0; padding-top: 0; border-left: 1px solid var(--kit-border); padding-left: 4px; }
+  .ss-palette-group { border-bottom: 0; padding-bottom: 0; border-right: 1px solid var(--kit-border); padding-right: 4px; }
+  .ss-palette-group:last-child { border-right: 0; padding-right: 0; }
   .ss-editor-canvas { height: 60vh; }
   .ss-editor-main .ss-run { max-height: none; }
   .ss-side { border-left: 0; border-top: 1px solid var(--kit-border); }

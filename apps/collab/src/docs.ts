@@ -221,6 +221,11 @@ export class DocHub {
     }
     return d;
   }
+  /** A competition just locked: its team designs stop accepting writes from everyone but the runners, even on open sockets. */
+  lockRoom(roomId: string, exemptUids: string[]) {
+    for (const doc of this.docs.values())
+      for (const c of doc.conns.values()) if (c.roomId === roomId && !exemptUids.includes(c.uid)) c.readOnly = true;
+  }
   async flushAll() {
     await Promise.all([...this.docs.values()].map((d) => d.save()));
   }

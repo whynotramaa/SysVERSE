@@ -28,7 +28,7 @@ export class LiveRoom {
   ready: Promise<boolean>;
   private ticker: NodeJS.Timeout | null = null;
 
-  constructor(public id: string, private db: Db, private now: () => number, private log: (m: string) => void) {
+  constructor(public id: string, private db: Db, private now: () => number, private log: (m: string) => void, private onLock?: (roomId: string, runnerUids: string[]) => void) {
     this.ready = this.load();
   }
 
@@ -199,6 +199,7 @@ export class LiveRoom {
         if (s.competition.locked) return;
         s.competition = { ...s.competition, locked: true, lockedAt: now };
         this.broadcast({ type: 'competition:locked', at: now });
+        this.freezeDesigns();
         break;
       }
       case 'competition:reveal': {
@@ -251,12 +252,17 @@ export class LiveRoom {
     if (this.type === 'competition' && s.endsAt && now >= s.endsAt && !s.competition.locked) {
       s.competition = { ...s.competition, locked: true, lockedAt: now };
       this.broadcast({ type: 'competition:locked', at: now });
+      this.freezeDesigns();
       await this.persist({ type: 'competition:lock', auto: true }, 'server');
     }
     if (s.swapAt && !s.swapped && now >= s.swapAt) {
       await this.swapRoles(now);
       await this.persist({ type: 'room:swap', auto: true }, 'server');
     }
+  }
+
+  private freezeDesigns() {
+    this.onLock?.(this.id, [...this.members.values()].filter((m) => isRunner(m.role)).map((m) => m.userId));
   }
 
   private syncTicker() {
@@ -278,11 +284,11 @@ export class LiveRoom {
 
 export class RoomHub {
   rooms = new Map<string, LiveRoom>();
-  constructor(private db: Db, private now: () => number = Date.now, private log: (m: string) => void = (m) => console.log('[rooms]', m)) {}
+  constructor(private db: Db, private now: () => number = Date.now, private log: (m: string) => void = (m) => console.log('[rooms]', m), private onLock?: (roomId: string, runnerUids: string[]) => void) {}
   get(id: string) {
     let r = this.rooms.get(id);
     if (!r) {
-      r = new LiveRoom(id, this.db, this.now, this.log);
+      r = new LiveRoom(id, this.db, this.now, this.log, this.onLock);
       this.rooms.set(id, r);
     }
     return r;

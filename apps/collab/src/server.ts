@@ -33,7 +33,7 @@ export interface CollabOptions {
 
 export function createCollab(o: CollabOptions) {
   const docs = new DocHub(o.db, o.docs);
-  const roomHub = new RoomHub(o.db, o.now);
+  const roomHub = new RoomHub(o.db, o.now, undefined, (room, exempt) => docs.lockRoom(room, exempt));
   const perUser = new Map<string, number>();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
 

@@ -12,7 +12,7 @@ const api = async (url: string, method = 'GET', json?: unknown) => {
 
 type Tab = 'reports' | 'problems' | 'models';
 interface Report { id: string; kind: 'design' | 'comment'; targetId: string; reason: string; status: 'open' | 'actioned' | 'dismissed'; createdAt: string; reporter: string | null }
-interface Prob { slug: string; version: number; published: boolean; title: string; harness: boolean | null }
+interface Prob { slug: string; version: number; published: boolean; builtIn: boolean; title: string; harness: boolean | null }
 interface Model { version: string; active: boolean; note: string; createdAt: string }
 
 export function AdminClient() {
@@ -91,9 +91,9 @@ export function AdminClient() {
                   {p.harness === null ? ' · harness not run' : p.harness ? ' · harness passed' : ' · harness failed'}
                 </span>
               </div>
-              <Button size="sm" variant={p.published ? 'secondary' : 'primary'} onClick={() => act(() => api('/api/admin/problems', 'PATCH', { slug: p.slug, version: p.version, published: !p.published }))}>
+              {p.builtIn ? <Tag tone="neutral">Built in</Tag> : <Button size="sm" variant={p.published ? 'secondary' : 'primary'} onClick={() => act(() => api('/api/admin/problems', 'PATCH', { slug: p.slug, version: p.version, published: !p.published }))}>
                 {p.published ? 'Unpublish' : 'Publish'}
-              </Button>
+              </Button>}
             </li>
           ))}
         </ul>

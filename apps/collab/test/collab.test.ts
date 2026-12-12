@@ -201,6 +201,35 @@ describe('rooms', () => {
     for (const c of [host, red, blue]) c.ws.close();
   });
 
+  it('freezes open team documents the moment the host locks, but not the host', async () => {
+    const [cp] = await getDb(URL).insert(rooms).values({ type: 'competition', title: 'freeze', hostId: ids.alice, problemSlug: 'url-shortener', inviteCode: 'cmp3' }).returning();
+    await getDb(URL).insert(roomMembers).values([
+      { roomId: cp.id, userId: ids.alice, role: 'host', designId: ids.design },
+      { roomId: cp.id, userId: ids.bob, role: 'member', team: 'red', designId: ids.design },
+    ]);
+    const name = 'design:' + ids.design;
+    const host = new RoomClient(cp.id, ids.alice, 'host');
+    await host.open();
+    const team = provider(name, ids.bob, 'editor', cp.id);
+    const watcher = provider(name, ids.alice, 'owner', cp.id);
+    await until(() => team.p.synced && watcher.p.synced && nodesOf(team.ydoc).size > 0);
+    const nodeId = [...nodesOf(team.ydoc).keys()][0];
+    nodesOf(team.ydoc).get(nodeId)!.set('label', 'before lock');
+    await until(() => nodesOf(watcher.ydoc).get(nodeId)?.get('label') === 'before lock');
+
+    host.send({ type: 'competition:lock' });
+    await until(() => host.has('competition:locked'));
+    nodesOf(team.ydoc).get(nodeId)!.set('label', 'after lock');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(nodesOf(watcher.ydoc).get(nodeId)!.get('label')).toBe('before lock');
+
+    nodesOf(watcher.ydoc).get(nodeId)!.set('label', 'host fix');
+    await until(() => nodesOf(team.ydoc).get(nodeId)?.get('label') === 'host fix');
+    host.ws.close();
+    team.p.destroy();
+    watcher.p.destroy();
+  });
+
   it('auto-locks a competition when its timer runs out', async () => {
     const db = getDb(URL);
     const [cp] = await db.insert(rooms).values({ type: 'competition', title: 'timed', hostId: ids.alice, inviteCode: 'cmp2' }).returning();
