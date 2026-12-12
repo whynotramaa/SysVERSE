@@ -1,29 +1,24 @@
 import 'server-only';
 
-/** Magic link email. Without SMTP_URL the link goes to the server log, which is fine for local dev only. */
-export async function sendMagicLink(to: string, url: string) {
-  if (!process.env.SMTP_URL) {
-    console.log(`[auth] magic link for ${to}: ${url}`);
-    return { delivered: false };
-  }
-  const nodemailer = await import('nodemailer');
-  const t = nodemailer.createTransport(process.env.SMTP_URL);
-  await t.sendMail({
-    from: process.env.MAIL_FROM ?? 'SysSim <login@localhost>',
-    to,
-    subject: 'Your SysSim sign-in link',
-    text: `Sign in to SysSim:\n\n${url}\n\nThe link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.`,
-  });
-  return { delivered: true };
-}
+const FROM = () => process.env.MAIL_FROM ?? 'SysSim <login@localhost>';
 
-export async function sendMail(to: string, subject: string, text: string) {
-  if (!process.env.SMTP_URL) {
+/** Sends through Resend. Without RESEND_API_KEY nothing leaves the server; the caller decides what dev does. */
+async function send(to: string, subject: string, text: string) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
     console.log(`[mail] to ${to}: ${subject}\n${text}`);
     return { delivered: false };
   }
-  const nodemailer = await import('nodemailer');
-  const t = nodemailer.createTransport(process.env.SMTP_URL);
-  await t.sendMail({ from: process.env.MAIL_FROM ?? 'SysSim <login@localhost>', to, subject, text });
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: FROM(), to: [to], subject, text }),
+  });
+  if (!r.ok) throw new Error(`Email provider refused the message (${r.status}).`);
   return { delivered: true };
 }
+
+export const sendMail = send;
+
+export const sendMagicLink = (to: string, url: string) =>
+  send(to, 'Your SysSim sign-in link', `Sign in to SysSim:\n\n${url}\n\nThe link works once and expires in 15 minutes. If you didn't ask for it, ignore this email.`);

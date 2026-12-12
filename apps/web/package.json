@@ -21,7 +21,6 @@
     "@xyflow/react": "^12.10.0",
     "livekit-client": "^2.26.3",
     "next": "16.5.1",
-    "nodemailer": "^7.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",
@@ -32,7 +31,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "@types/nodemailer": "^6.4.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0"
   }

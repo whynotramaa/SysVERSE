@@ -10,6 +10,6 @@ export const POST = route({ body: z.object({ email: z.email().max(200), next: z.
   const token = await createMagicLink(body.email, safeNext(body.next));
   const url = `${appUrl()}/auth/verify?token=${token}`;
   const { delivered } = await sendMagicLink(body.email, url);
-  // Local dev without SMTP: hand the link back so sign-in works without a mail server.
+  // Local dev without a Resend key: hand the link back so sign-in works without email.
   return { ok: true, devLink: !delivered && isDev ? url : undefined };
 });
