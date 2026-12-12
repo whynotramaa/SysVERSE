@@ -1,0 +1,25 @@
+{
+  "name": "syssim",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "build": "pnpm --filter @syssim/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bench": "pnpm --filter @syssim/engine bench",
+    "harness": "pnpm --filter @syssim/content harness",
+    "db:generate": "pnpm --filter @syssim/db generate",
+    "db:migrate": "pnpm --filter @syssim/db migrate",
+    "db:seed": "pnpm --filter @syssim/db seed",
+    "e2e": "pnpm --filter @syssim/web e2e"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}
