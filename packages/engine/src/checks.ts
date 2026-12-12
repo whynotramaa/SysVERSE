@@ -32,7 +32,9 @@ function follow(g: CompiledGraph, cls: number, start: number[], skip: (n: CNode)
     const n = g.nodes[ni];
     for (const ei of n.out) {
       const e = g.edges[ei];
-      const ok = edgesC.has(ei) || (e.kind === 'async' && edgesW.has(ei)) || (n.kind === 'queue' && edgesW.has(ei));
+      // Only writes travel async (publish, then a worker consumes); reads never pass a queue.
+      const asyncOk = cls === CLS.write && ((e.kind === 'async' && edgesW.has(ei)) || (n.kind === 'queue' && edgesW.has(ei)));
+      const ok = (edgesC.has(ei) && e.kind !== 'async' && n.kind !== 'queue') || asyncOk;
       if (!ok) continue;
       if (seen.has(e.dst)) continue;
       if (skip(g.nodes[e.dst])) continue;
@@ -53,7 +55,8 @@ function canReach(g: CompiledGraph, cls: number, targets: Set<number>): Set<numb
     const ni = stack.pop()!;
     for (const ei of g.nodes[ni].in) {
       const e = g.edges[ei];
-      if (!(edgesC.has(ei) || (e.kind === 'async' && edgesW.has(ei)) || (g.nodes[e.src].kind === 'queue' && edgesW.has(ei)))) continue;
+      const viaQueue = e.kind === 'async' || g.nodes[e.src].kind === 'queue';
+      if (!(viaQueue ? cls === CLS.write && edgesW.has(ei) : edgesC.has(ei))) continue;
       if (!seen.has(e.src)) {
         seen.add(e.src);
         stack.push(e.src);

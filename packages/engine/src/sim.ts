@@ -349,6 +349,9 @@ export function simulate(input: SimInput): SimResult {
       const c = n.config as NodeConfigMap['cache'];
       st[n.index].capKeys = (c.memoryGB * c.clusterNodes * 1e9) / (valueKB * 1000 + models.cache.keyOverheadBytes);
       st[n.index].fill = sc.coldCache ? 0 : st[n.index].capKeys;
+      // Callers route on `hit` before the cache itself runs each tick (topological order), so
+      // seed it: otherwise tick 0 sends every read past a full cache and trips breakers.
+      st[n.index].hit = cacheHitRatio(keys, st[n.index].fill, c.eviction, Math.max(1, clientRpsSum), c.ttlSec);
     }
   }
   const es: EdgeState[] = edges.map(() => ({ breaker: 0, openUntil: 0, ewmaFail: 0, extraMs: 0, loss: 0 }));
@@ -495,6 +498,9 @@ export function simulate(input: SimInput): SimResult {
   const accOffered = new Float64Array(NCLS);
   const accGood = new Float64Array(NCLS);
   let accCost = 0;
+  const nodeCostSum = new Float64Array(N);
+  let egressCostSum = 0;
+  let costTicks = 0;
   let accStaleReads = 0;
   let accReads = 0;
   const hist = [new Histogram(), new Histogram(), new Histogram()];
@@ -1765,11 +1771,22 @@ export function simulate(input: SimInput): SimResult {
   }
 
   /* ---------- cost ---------- */
+  function costByNodeOut(): Record<string, number> {
+    const out: Record<string, number> = {};
+    const n = Math.max(1, costTicks);
+    for (const node of nodes) out[node.origId] = roundTo((out[node.origId] ?? 0) + nodeCostSum[node.index] / n, 0);
+    out.egress = roundTo(egressCostSum / n, 0);
+    return out;
+  }
+
   function tickCost(): number {
     let c = 0;
+    costTicks++;
     for (const n of nodes) {
       const i = n.index;
-      c += nodeMonthlyCost(n, st[i].instances, lam[i * NCLS], lam[i * NCLS + 1], lam[i * NCLS + 2], models, sc.keyspace, STATIC_KB);
+      const u = nodeMonthlyCost(n, st[i].instances, lam[i * NCLS], lam[i * NCLS + 1], lam[i * NCLS + 2], models, sc.keyspace, STATIC_KB);
+      nodeCostSum[i] += u;
+      c += u;
     }
     let crossKBps = 0;
     for (const e of edges) {
@@ -1778,7 +1795,9 @@ export function simulate(input: SimInput): SimResult {
     }
     let outKBps = 0;
     for (const ci of clientIx) outKBps += lam[ci * NCLS + CLS.read] * valueKB + lam[ci * NCLS + CLS.write] * 0.5;
-    c += egressMonthlyCost(outKBps, crossKBps, models);
+    const eg = egressMonthlyCost(outKBps, crossKBps, models);
+    egressCostSum += eg;
+    c += eg;
     return c;
   }
 
@@ -1969,6 +1988,7 @@ export function simulate(input: SimInput): SimResult {
       dataLossRatio: roundTo(totWrites > 0 ? Math.min(1, totLost / totWrites) : 0, 6),
       maxQueueLagSec: roundTo(maxQueueLag, 2),
       monthlyCostUsd: roundTo(sumCost / nSec, 0),
+      costByNode: costByNodeOut(),
       peakMonthlyCostUsd: roundTo(peakCost, 0),
       writeRpsMean: roundTo(sumWrite / ticks, 1),
       egressMbpsMean: roundTo((meanOffered * valueKB * 8) / 1000, 2),

@@ -150,7 +150,8 @@ export const WorkerConfig = z.object({
 
 export const SearchConfig = z.object({
   shards: int(1, 256).default(3),
-  replicas: int(0, 5).default(1),
+  /** Copies of each shard beyond the primary. Read throughput scales with copies, not shards. */
+  replicas: int(0, 20).default(1),
   nodeSize: DbSize.default('medium'),
 });
 

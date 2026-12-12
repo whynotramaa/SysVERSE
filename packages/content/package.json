@@ -1,0 +1,15 @@
+{
+  "name": "@syssim/content",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "harness": "tsx src/harness-cli.ts",
+    "tune": "tsx src/tune-cli.ts"
+  },
+  "dependencies": { "@syssim/schema": "workspace:*", "@syssim/engine": "workspace:*" }
+}

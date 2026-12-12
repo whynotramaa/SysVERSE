@@ -21,6 +21,15 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.8)(tsx@4.23.15)
 
+  packages/content:
+    dependencies:
+      '@syssim/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@syssim/schema':
+        specifier: workspace:*
+        version: link:../schema
+
   packages/engine:
     dependencies:
       '@syssim/schema':

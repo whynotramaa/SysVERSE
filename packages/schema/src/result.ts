@@ -70,6 +70,8 @@ export const ResultSummary = z.object({
   dataLossRatio: z.number(),
   maxQueueLagSec: z.number(),
   monthlyCostUsd: z.number(),
+  /** Mean monthly cost per node over the run (origIds), plus "egress" for bandwidth. */
+  costByNode: z.record(z.string(), z.number()).default({}),
   peakMonthlyCostUsd: z.number(),
   writeRpsMean: z.number(),
   egressMbpsMean: z.number(),

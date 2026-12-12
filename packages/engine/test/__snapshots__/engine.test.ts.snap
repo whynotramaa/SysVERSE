@@ -2,4 +2,4 @@
 
 exports[`deterministic math > is bit-stable (golden canary: changes here mean results shift across versions) 1`] = `"0b7a98b7ee8d7232fc88b3fbf567a45e05a224d531a1a220cc33099bf631a022"`;
 
-exports[`simulation determinism > golden result canary 1`] = `"5d48f909141acbb7692c6a8352987b64967e47cbe607a23d1edb864127a99b78"`;
+exports[`simulation determinism > golden result canary 1`] = `"a96960f47600dbbf76922b925be53c24dfc279b32221b47f0ec409abe8234067"`;

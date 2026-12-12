@@ -79,6 +79,13 @@ describe('calibration regressions', () => {
     expect(res2.passed).toBe(false);
   });
 
+  it('a warm cache is warm on the first tick (no phantom stampede, no breaker trip)', () => {
+    const d = basicDesign({ rps: 3000, instances: 8, breaker: true });
+    const r = simulate({ design: d, scenario: { id: 's', name: 's', durationSec: 30 } });
+    expect(r.events.filter((e) => e.kind === 'breaker')).toHaveLength(0);
+    expect(r.errorRate[0]).toBeLessThan(0.01);
+  });
+
   it('workers count downstream wait against their slots (Little’s law)', () => {
     const d: Design = {
       schemaVersion: 1,
