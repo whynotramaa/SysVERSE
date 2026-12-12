@@ -1,12 +1,34 @@
 @import '@kitionstage/tessera/tokens/tokens.css';
 @import '@kitionstage/tessera/ui/styles.css';
 
+/* Tessera's few hardcoded drop shadows */
+.kui-comment-thread[data-compact]:hover { box-shadow: 0 0 0 1px var(--kit-border) !important; }
+.kui-comment-thread[data-selected] { box-shadow: 0 0 0 1px var(--kit-primary) !important; }
+.kui-switch-thumb { box-shadow: 0 0 0 1px var(--kit-border) !important; }
+.kui-selection-bar { box-shadow: 0 0 0 1px var(--kit-border) !important; }
+
 /* Licensed faces, served from public/fonts and kept out of git. Missing files fall back to the system stack. */
 @font-face { font-family: 'Matter'; src: url('/fonts/matter-vf.woff2') format('woff2-variations'), url('/fonts/matter-vf.woff2') format('woff2'); font-weight: 100 1000; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Season'; src: url('/fonts/season-vf.woff2') format('woff2-variations'), url('/fonts/season-vf.woff2') format('woff2'); font-weight: 300 900; font-style: normal; font-display: swap; }
 
-/* Colours come from Tessera tokens; type is Matter for UI, Season for display. */
+/* Colours come from Tessera tokens, except the primary: ink instead of purple, so the only colour
+   on screen is status (red down, amber hot, green healthy, blue info). Type is Matter and Season. */
+:root, :root[data-color-scheme='light'] {
+  --kit-primary: #1d1c1a;
+  --kit-primary-text: #fbfaf8;
+  --kit-primary-soft: rgba(29, 28, 26, 0.07);
+  --kui-chart-1: #1d1c1a;
+}
+:root[data-color-scheme='dark'] {
+  --kit-primary: #ecebe7;
+  --kit-primary-text: #141412;
+  --kit-primary-soft: rgba(236, 235, 231, 0.1);
+  --kui-chart-1: #ecebe7;
+}
+/* No drop shadows anywhere: anything that floats gets a hairline border instead. */
 :root, :root[data-color-scheme] {
+  --kit-shadow-card: 0 0 0 1px var(--kit-border);
+  --kui-shadow-floating: 0 0 0 1px var(--kit-border);
   --kit-font-sans: 'Matter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ss-font-display: 'Season', 'Matter', ui-serif, Georgia, serif;
 }
@@ -34,6 +56,8 @@ body {
 }
 a { color: var(--kit-primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
+.ss-page p a, .ss-brief a, .ss-report p a { text-decoration: underline; text-decoration-color: var(--kit-border); text-underline-offset: 3px; }
+.ss-page p a:hover, .ss-brief a:hover { text-decoration-color: currentColor; }
 code, kbd, .mono { font-family: var(--kit-font-mono); font-size: 0.92em; }
 h1, h2, h3 { letter-spacing: -0.01em; line-height: 1.2; margin: 0; }
 h1, h2 { font-family: var(--ss-font-display); }
@@ -63,9 +87,9 @@ p { margin: 0; }
 .ss-row { display: flex; align-items: center; gap: var(--gap, 8px); flex-wrap: wrap; }
 .ss-muted { color: var(--kit-text-muted); }
 .ss-small { font-size: 12px; }
-.ss-card { background: var(--kit-surface); border-radius: var(--kit-radius-card); padding: 20px; box-shadow: var(--kit-shadow-card); }
-.ss-card-link { display: block; color: inherit; transition: border-color 120ms, box-shadow 120ms; }
-.ss-card-link:hover { text-decoration: none; border-color: color-mix(in srgb, var(--kit-primary) 45%, var(--kit-border)); box-shadow: var(--kit-shadow-card); }
+.ss-card { background: var(--kit-surface); border-radius: var(--kit-radius-card); padding: 24px; border: 1px solid var(--kit-border); }
+.ss-card-link { display: block; color: inherit; transition: border-color 120ms; }
+.ss-card-link:hover { text-decoration: none; border-color: var(--kit-text-muted); }
 .ss-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(var(--min, 260px), 1fr)); }
 .ss-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
 .ss-kv dt { color: var(--kit-text-muted); }
@@ -114,3 +138,11 @@ p { margin: 0; }
 .ss-compare-claim { align-self: center; max-width: 380px; font-size: 14px; }
 .ss-lesson-foot { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--kit-border); padding-top: 20px; }
 @media (max-width: 900px) { .ss-lesson-head { grid-template-columns: 1fr; gap: 20px; } }
+.ss-price-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+.ss-price-table th, .ss-price-table td { text-align: left; vertical-align: top; padding: 20px 16px; border-bottom: 1px solid var(--kit-border); font-size: 15px; }
+.ss-price-table thead th { border-top: 1px solid var(--kit-border); padding-top: 24px; padding-bottom: 24px; }
+.ss-price-table tbody th { font-weight: 500; color: var(--kit-text-muted); width: 34%; padding-left: 0; }
+.ss-price-table thead th:first-child, .ss-price-table tbody th { padding-left: 0; }
+.ss-price-plan { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--kit-text); }
+.ss-price-num { font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .ss-price-table th, .ss-price-table td { padding: 14px 8px; } .ss-price-table tbody th { width: auto; } }

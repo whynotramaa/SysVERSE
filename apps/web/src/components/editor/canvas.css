@@ -3,18 +3,18 @@
 .ss-canvas .react-flow__node { font-family: var(--kit-font-sans); }
 .ss-canvas .react-flow__node-sys:focus-visible { outline: none; }
 .ss-canvas .react-flow__node-sys:focus-visible .ss-node { outline: 2px solid var(--kit-primary); outline-offset: 2px; }
-.ss-canvas .react-flow__controls { box-shadow: var(--kit-shadow-card); border-radius: var(--kit-radius-control); overflow: hidden; }
+.ss-canvas .react-flow__controls { box-shadow: none; border: 1px solid var(--kit-border); border-radius: var(--kit-radius-control); overflow: hidden; }
 .ss-canvas .react-flow__controls-button { border-bottom-color: var(--kit-border); }
-.ss-minimap { border-radius: var(--kit-radius-control); overflow: hidden; box-shadow: var(--kit-shadow-card); }
+.ss-minimap { border-radius: var(--kit-radius-control); overflow: hidden; box-shadow: none; border: 1px solid var(--kit-border); }
 
 .ss-node {
   width: 196px; min-height: 84px; padding: 14px 16px; border-radius: var(--kit-radius-card); position: relative;
-  background: var(--kit-surface); border: 1px solid transparent; color: var(--kit-text);
-  box-shadow: var(--kit-shadow-card); transition: border-color 120ms, box-shadow 120ms;
+  background: var(--kit-surface); border: 1px solid var(--kit-border); color: var(--kit-text);
+  transition: border-color 120ms;
 }
-.ss-node.is-selected { border-color: var(--kit-primary); box-shadow: 0 0 0 3px var(--kit-primary-soft); }
-.ss-node.is-highlighted { box-shadow: var(--kit-shadow-card), 0 0 0 3px var(--kit-primary-soft); }
-.ss-node[style*='--remote'] { box-shadow: 0 0 0 2px var(--remote); }
+.ss-node.is-selected { border-color: var(--kit-primary); }
+.ss-node.is-highlighted { border-color: var(--kit-text-muted); }
+.ss-node[style*='--remote'] { border-color: var(--remote); }
 .ss-node.band-sat, .ss-node.band-err, .ss-node.band-down { border-color: var(--ss-bad); }
 .ss-node.band-hot { border-color: var(--ss-warn); }
 .ss-node.band-down { background: repeating-linear-gradient(135deg, var(--kit-surface), var(--kit-surface) 8px, var(--kui-danger-soft) 8px, var(--kui-danger-soft) 16px); }

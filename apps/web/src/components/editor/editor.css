@@ -13,7 +13,7 @@
 .ss-canvas-empty p { max-width: 380px; text-align: center; color: var(--kit-text-muted); line-height: 1.6; }
 
 /* Floating component rail over the canvas. */
-.ss-palette { position: absolute; z-index: 5; top: 16px; left: 16px; max-height: calc(100% - 32px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--kit-surface); border-radius: var(--kit-radius-card); box-shadow: var(--kit-shadow-card); scrollbar-width: none; }
+.ss-palette { position: absolute; z-index: 5; top: 16px; left: 16px; max-height: calc(100% - 32px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--kit-surface); border-radius: var(--kit-radius-card); border: 1px solid var(--kit-border); scrollbar-width: none; }
 .ss-palette-group { display: flex; flex-direction: column; gap: 2px; }
 .ss-palette-group + .ss-palette-group { border-top: 1px solid var(--kit-border); padding-top: 6px; }
 .ss-palette-item { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--kit-radius-control); cursor: grab; color: var(--kit-text); }
@@ -24,7 +24,7 @@
 .ss-palette-icon { display: grid; place-items: center; }
 .ss-palette-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.ss-side { background: var(--kit-surface); display: flex; flex-direction: column; min-height: 0; min-width: 0; box-shadow: -1px 0 0 var(--kit-border); }
+.ss-side { background: var(--kit-surface); display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--kit-border); }
 .ss-side > :first-child { padding: 10px 20px 0; border-bottom: 1px solid var(--kit-border); }
 .ss-side-body { flex: 1; overflow: auto; min-height: 0; }
 .ss-inspector { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
@@ -79,5 +79,5 @@
   .ss-side { border-left: 0; border-top: 1px solid var(--kit-border); }
   .ss-run-body { grid-template-columns: 1fr !important; }
 }
-.ss-avatar-ring { display: inline-flex; border-radius: 999px; box-shadow: 0 0 0 2px var(--kit-surface), 0 0 0 4px var(--c); }
+.ss-avatar-ring { display: inline-flex; border-radius: 999px; border: 2px solid var(--c); padding: 1px; }
 .ss-run.is-collapsed > :not(.ss-run-bar) { display: none; }

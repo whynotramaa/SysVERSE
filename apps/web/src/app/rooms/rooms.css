@@ -1,0 +1,4 @@
+.ss-rooms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; }
+.ss-rooms-col { display: flex; flex-direction: column; gap: 16px; }
+.ss-rooms-right { gap: 48px; }
+@media (max-width: 900px) { .ss-rooms-grid { grid-template-columns: 1fr; gap: 48px; } }

@@ -1,4 +1,4 @@
-.ss-run { background: var(--kit-surface); box-shadow: 0 -1px 0 var(--kit-border); display: flex; flex-direction: column; min-height: 0; }
+.ss-run { background: var(--kit-surface); border-top: 1px solid var(--kit-border); display: flex; flex-direction: column; min-height: 0; }
 .ss-run-bar { display: flex; align-items: center; gap: 12px; padding: 12px 24px; flex-wrap: wrap; }
 .ss-run-transport { display: flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--kit-border); }
 .ss-run-time { font-size: 12px; min-width: 84px; text-align: center; }
