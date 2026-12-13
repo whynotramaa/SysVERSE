@@ -24,7 +24,7 @@ const Invite = z.object({ email: z.email().max(254), role: z.enum(['viewer', 'co
 /** Invites create the account if needed, so the link works the moment they sign in. */
 export const POST = route<typeof Invite, P>({ auth: true, body: Invite }, async ({ user, params, body }) => {
   const { design } = await requireDesign(params.id, user, 'owner');
-  limit('invite:' + user!.id, 30, 60 * 60 * 1000);
+  await limit('invite:' + user!.id, 30, 60 * 60 * 1000);
   const invitee = await ensureUser(body.email);
   if (invitee.id === design.ownerId) throw new HttpError(400, 'That is the owner.');
   await db()

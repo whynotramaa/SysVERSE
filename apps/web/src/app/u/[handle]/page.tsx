@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Tag } from '@/components/kit';
 import { users, submissions, designs, eq, and, desc, sql } from '@syssim/db';
+import { UserAvatar } from '@/components/UserAvatar';
 import { db } from '@/lib/server/db';
 
 export const dynamic = 'force-dynamic';
@@ -53,6 +54,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ hand
   return (
     <main className="ss-page">
       <div className="ss-stack" style={{ ['--gap' as string]: '10px', marginBottom: 32 }}>
+        <UserAvatar userId={user.id} name={user.name} size={72} />
         <h1>{user.name}</h1>
         <p className="ss-muted ss-num">@{user.handle}</p>
         {user.bio.trim() && <p className="ss-lede">{user.bio}</p>}

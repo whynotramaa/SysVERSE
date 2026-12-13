@@ -4,9 +4,11 @@ import { z } from 'zod';
 import { SubmitError } from '@syssim/jobs';
 import { getUser, type SessionUser } from './auth';
 import { isSameOrigin } from '../origin';
+import { hitRateLimit } from '@syssim/db';
+import { db } from './db';
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string, public code?: string) {
+  constructor(public status: number, message: string, public code?: string, public headers?: Record<string, string>) {
     super(message);
   }
 }
@@ -34,7 +36,7 @@ export function route<S extends z.ZodType | undefined, P = Record<string, string
       const out = await fn({ req, user, body: body as never, params: (await ctx.params) ?? ({} as P) });
       return out instanceof Response ? out : json(out ?? { ok: true });
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
+      if (e instanceof HttpError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status, headers: e.headers });
       if (e instanceof SubmitError) {
         const status = { bad_request: 400, not_found: 404, plan_required: 402, rate_limited: 429, forbidden: 403 }[e.code];
         return json({ error: e.message, code: e.code }, status);
@@ -46,15 +48,9 @@ export function route<S extends z.ZodType | undefined, P = Record<string, string
   };
 }
 
-/** Fixed-window limiter for unauthenticated endpoints (sign-in code requests). Per process. */
-const windows = new Map<string, { n: number; until: number }>();
-export function limit(key: string, max: number, windowMs: number) {
-  const now = Date.now();
-  const w = windows.get(key);
-  if (!w || w.until < now) {
-    windows.set(key, { n: 1, until: now + windowMs });
-    return;
-  }
-  if (++w.n > max) throw new HttpError(429, 'Too many requests. Try again in a few minutes.', 'rate_limited');
+/** Fixed-window limiter, stored in Postgres so every instance shares one count and restarts don't reset it. */
+export async function limit(key: string, max: number, windowMs: number) {
+  const { hits, resetAt } = await hitRateLimit(db(), key, windowMs);
+  if (hits > max) throw new HttpError(429, 'Too many requests. Try again in a few minutes.', 'rate_limited', { 'retry-after': String(Math.max(1, Math.ceil((resetAt.getTime() - Date.now()) / 1000))) });
 }
 export const clientIp = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';

@@ -82,6 +82,13 @@ export const loginCodes = pgTable('login_codes', {
   createdAt: created(),
 });
 
+/** Fixed-window request counters, shared by every web instance. Rows expire with their window. */
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  hits: integer('hits').notNull(),
+  windowEnd: timestamp('window_end', { withTimezone: true }).notNull(),
+});
+
 /** Bring-your-own LLM keys, AES-256-GCM sealed with the server's KEY_ENCRYPTION_SECRET. */
 export const apiKeys = pgTable(
   'api_keys',

@@ -23,7 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <Providers>
-          <TopBar user={user ? { name: user.name, handle: user.handle, avatarUrl: user.avatarUrl, isAdmin: user.isAdmin, planId: user.planId } : null} />
+          <TopBar user={user ? { id: user.id, name: user.name, handle: user.handle, avatarUrl: user.avatarUrl, isAdmin: user.isAdmin, planId: user.planId } : null} />
           {children}
         </Providers>
       </body>

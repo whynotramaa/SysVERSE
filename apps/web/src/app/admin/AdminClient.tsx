@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, Segmented, Tag, Alert, Textarea, TextInput } from '@kitionstage/tessera/ui';
 
@@ -27,17 +27,27 @@ export function AdminClient() {
   const [editing, setEditing] = useState<{ slug: string; text: string } | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      if (tab === 'reports') setReports(await api('/api/admin/reports'));
-      if (tab === 'problems') setProbs(await api('/api/admin/problems'));
-      if (tab === 'models') setModels(await api('/api/admin/models'));
-      if (tab === 'users') setPeople(await api(`/api/admin/users?q=${encodeURIComponent(q)}`));
-    } catch (e) {
-      setErr((e as Error).message);
-    }
+  // Each load gets a number; a response that arrives after a newer request started is dropped.
+  const seq = useRef(0);
+  const load = useCallback(() => {
+    const n = ++seq.current;
+    const url = { reports: '/api/admin/reports', problems: '/api/admin/problems', models: '/api/admin/models', users: `/api/admin/users?q=${encodeURIComponent(q)}` }[tab];
+    return api(url).then(
+      (d) => {
+        if (n !== seq.current) return;
+        if (tab === 'reports') setReports(d);
+        if (tab === 'problems') setProbs(d);
+        if (tab === 'models') setModels(d);
+        if (tab === 'users') setPeople(d);
+      },
+      (e: Error) => n === seq.current && setErr(e.message),
+    );
   }, [tab, q]);
-  useEffect(() => void load(), [load]);
+  // Search is debounced so typing a handle doesn't fire a request per keystroke.
+  useEffect(() => {
+    const t = setTimeout(() => void load(), tab === 'users' ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [load, tab]);
   const act = async (fn: () => Promise<unknown>) => {
     setErr(null);
     try {

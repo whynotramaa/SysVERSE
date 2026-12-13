@@ -243,3 +243,6 @@ p { margin: 0; }
 .ss-btn:active { transform: translateY(1px); }
 .ss-btn-primary { background: var(--kit-primary); color: var(--kit-primary-text); border-color: var(--kit-primary); }
 .ss-btn-primary:hover { opacity: .88; }
+
+/* Avatars: portraits with a hairline ring, never initials. */
+.ss-avatar { display: block; border-radius: 50%; border: 1px solid var(--kit-border); background: var(--kit-surface); object-fit: cover; flex: none; }

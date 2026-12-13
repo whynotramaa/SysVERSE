@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { seal, unseal, signToken, verifyToken, getDb, closeDb, users, plans, designs, designSnapshots, eq } from '../src/index';
+import { seal, unseal, signToken, verifyToken, getDb, closeDb, users, plans, designs, designSnapshots, eq, hitRateLimit } from '../src/index';
 import { migrateAndSeed } from '../src/migrate';
 import { sql } from 'drizzle-orm';
 
@@ -48,5 +48,15 @@ describe('postgres', () => {
     await expect(db.insert(designSnapshots).values({ designId: d.id, hash: 'h1', designJson: {} })).rejects.toThrow();
     await db.delete(users).where(eq(users.id, u.id));
     expect((await db.select().from(designs)).length).toBe(0);
+  });
+
+  it('counts rate-limit hits atomically across concurrent requests and resets with the window', async () => {
+    const db = getDb(URL);
+    const hits = await Promise.all(Array.from({ length: 25 }, () => hitRateLimit(db, 'test:burst', 60_000)));
+    expect(hits.map((h) => h.hits).sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+    await hitRateLimit(db, 'test:short', 150);
+    expect((await hitRateLimit(db, 'test:short', 150)).hits).toBe(2);
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await hitRateLimit(db, 'test:short', 150)).hits).toBe(1);
   });
 });

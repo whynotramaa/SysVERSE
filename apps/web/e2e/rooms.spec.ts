@@ -27,6 +27,36 @@ test('interview room: join by code, shared timer, injected failure reaches the c
 
   // Candidates must not get the interviewer's controls.
   await expect(cand.page.getByTestId('chaos')).toHaveCount(0);
+
+  // Pausing freezes the candidate's clock; resuming starts it again.
+  await host.page.getByTestId('pause-timer').click();
+  await expect(cand.page.getByTestId('countdown')).toContainText('Paused');
+  const frozen = await cand.page.getByTestId('countdown').innerText();
+  await cand.page.waitForTimeout(2200);
+  expect(await cand.page.getByTestId('countdown').innerText()).toBe(frozen);
+  await host.page.getByTestId('pause-timer').click();
+  await expect(cand.page.getByTestId('countdown')).not.toContainText('Paused');
+
+  // A run on one side replays on the other exactly once, without echoing back.
+  const sent: string[] = [];
+  cand.page.on('websocket', (ws) => ws.on('framesent', (f) => typeof f.payload === 'string' && f.payload.includes('sim:run') && sent.push(f.payload)));
+  const hp = host.page;
+  await hp.getByTestId('palette-client').click();
+  await hp.getByTestId('palette-service').click();
+  await expect(hp.locator('.react-flow__node')).toHaveCount(2);
+  await hp.waitForTimeout(400); // let the nodes finish easing in before aiming at their handles
+  const src = (await hp.locator('.react-flow__node').nth(0).locator('.react-flow__handle.source').boundingBox())!;
+  const dst = (await hp.locator('.react-flow__node').nth(1).locator('.react-flow__handle.target').boundingBox())!;
+  await hp.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await hp.mouse.down();
+  await hp.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 15 });
+  await hp.mouse.up();
+  await expect(hp.locator('.react-flow__edge')).toHaveCount(1);
+  await hp.getByTestId('run-button').click();
+  await expect(cand.page.getByText(/Shared run from/)).toBeVisible({ timeout: 20_000 });
+  await expect(cand.page.getByTestId('run-summary')).toBeVisible({ timeout: 30_000 });
+  await cand.page.waitForTimeout(1500);
+  expect(sent).toHaveLength(0);
   await host.ctx.close();
   await cand.ctx.close();
 });

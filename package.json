@@ -2,7 +2,9 @@
   "name": "syssim",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "pnpm -r --parallel --filter ./apps/* dev",
     "build": "pnpm --filter @syssim/web build",
@@ -14,7 +16,8 @@
     "db:generate": "pnpm --filter @syssim/db generate",
     "db:migrate": "pnpm --filter @syssim/db migrate",
     "db:seed": "pnpm --filter @syssim/db seed",
-    "e2e": "pnpm --filter @syssim/web e2e"
+    "e2e": "pnpm --filter @syssim/web e2e",
+    "lint": "pnpm --filter @syssim/web lint"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

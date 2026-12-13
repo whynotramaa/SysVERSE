@@ -34,7 +34,7 @@ export const TimeChart = memo(function TimeChart({ title, xs, series, t, onSeek,
   const H = height;
   const { max, lo, paths } = useMemo(() => {
     let mx = maxIn ?? 0;
-    let mn = min ?? 0;
+    const mn = min ?? 0;
     if (maxIn === undefined) for (const s of series) for (const v of s.values) if (Number.isFinite(v) && v > mx) mx = v;
     if (threshold && maxIn === undefined) mx = Math.max(mx, threshold.value * 1.15);
     if (mx <= mn) mx = mn + 1;

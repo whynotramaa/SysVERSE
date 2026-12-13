@@ -26,7 +26,7 @@ const Body = z.object({
 
 export const POST = route<typeof Body, P>({ auth: true, body: Body }, async ({ user, params, body }) => {
   await requireDesign(params.id, user, 'commenter');
-  limit('comment:' + user!.id, 60, 60_000);
+  await limit('comment:' + user!.id, 60, 60_000);
   if (body.threadId) {
     const [root] = await db().select({ designId: comments.designId }).from(comments).where(eq(comments.id, body.threadId));
     if (!root || root.designId !== params.id) throw new HttpError(400, 'No such thread.');

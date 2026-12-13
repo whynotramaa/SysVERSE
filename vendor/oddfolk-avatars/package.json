@@ -1,0 +1,9 @@
+{
+  "name": "@oddfolk/avatars",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./generate.js",
+  "types": "./generate.d.ts",
+  "sideEffects": false
+}

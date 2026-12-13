@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import Link from 'next/link';
 import { Button } from '@kitionstage/tessera/ui';
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -13,7 +14,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       {error.digest && <code className="ss-small ss-muted">ref {error.digest}</code>}
       <div className="ss-row">
         <Button variant="primary" onClick={reset}>Try again</Button>
-        <Button onClick={() => (window.location.href = '/')}>Go home</Button>
+        <Link className="ss-btn" href="/">Go home</Link>
       </div>
     </main>
   );

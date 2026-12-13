@@ -13,7 +13,7 @@
 .ss-canvas-empty p { max-width: 380px; text-align: center; color: var(--kit-text-muted); line-height: 1.6; }
 
 /* Floating component rail over the canvas. */
-.ss-palette { position: absolute; z-index: 5; top: 16px; left: 16px; max-height: calc(100% - 32px); overflow: auto; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px; background: var(--kit-surface); border-radius: var(--kit-radius-card); border: 1px solid var(--kit-border); scrollbar-width: none; }
+.ss-palette { position: absolute; z-index: 5; top: 16px; left: 16px; max-height: calc(100% - 140px); overflow: auto; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px; background: var(--kit-surface); border-radius: var(--kit-radius-card); border: 1px solid var(--kit-border); scrollbar-width: none; }
 .ss-palette-group { display: flex; flex-direction: column; gap: 2px; }
 .ss-palette-group { padding-bottom: 6px; border-bottom: 1px solid var(--kit-border); }
 .ss-palette-group:last-child { border-bottom: 0; padding-bottom: 0; }

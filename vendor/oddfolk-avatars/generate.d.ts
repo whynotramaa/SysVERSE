@@ -1,0 +1,58 @@
+export declare const shapes: readonly ["circle", "rounded", "square"];
+export type Shape = (typeof shapes)[number];
+export declare const validColor: RegExp;
+import { type Traits } from "./illustrations.js";
+export declare const styles: {
+    options: Record<string, string[]>;
+    author: string;
+    license: string;
+    transparent: boolean;
+    animated: boolean;
+    backdrop: boolean;
+    id: string;
+    name: string;
+    category: string;
+    description: string;
+}[];
+export declare const styleIds: string[];
+export declare function getStyle(id: string): {
+    options: Record<string, string[]>;
+    author: string;
+    license: string;
+    transparent: boolean;
+    animated: boolean;
+    backdrop: boolean;
+    id: string;
+    name: string;
+    category: string;
+    description: string;
+};
+export type Settings = {
+    style: string;
+    seed: string;
+    shape?: Shape;
+    motion?: boolean;
+    background?: string;
+    flip?: boolean;
+    rotate?: number;
+    scale?: number;
+    size?: number;
+    traits?: Traits;
+};
+export declare function validate(input: Settings): {
+    style: string;
+    seed: string;
+    size: number;
+    shape: "square" | "circle" | "rounded";
+    flip: boolean;
+    rotate: number;
+    scale: number;
+    motion: boolean;
+    traits: Traits;
+    background: string | undefined;
+};
+export declare function parseSettings(style: string, params: URLSearchParams): Settings;
+export declare function queryFor(o: Settings): string;
+export declare function avatarPath(o: Settings, format?: "svg" | "png" | "json"): string;
+export declare const playPath: (o: Settings) => string;
+export declare function createAvatar(input: Settings): string;

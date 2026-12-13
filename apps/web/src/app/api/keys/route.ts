@@ -13,7 +13,7 @@ export const GET = route({ auth: true }, async ({ user }) =>
 const Put = z.object({ provider: z.enum(PROVIDERS), key: z.string().trim().min(12).max(400) });
 
 export const PUT = route({ auth: true, body: Put }, async ({ user, body }) => {
-  limit('keys:' + user!.id, 20, 60 * 60_000);
+  await limit('keys:' + user!.id, 20, 60 * 60_000);
   const secret = process.env.KEY_ENCRYPTION_SECRET;
   if (!secret || secret.length < 16) throw new HttpError(503, 'Key storage is not configured on this server.', 'unavailable');
   const sealed = seal(body.key, secret, user!.id);

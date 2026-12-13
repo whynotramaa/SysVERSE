@@ -23,7 +23,7 @@ const Body = z.object({
 });
 
 export const POST = route({ auth: true, body: Body }, async ({ user, body }) => {
-  let designId = body.designId ?? null;
+  const designId = body.designId ?? null;
   if (designId) await requireDesign(designId, user, 'editor');
   const sub = await createSubmission(db(), { userId: user!.id, problemSlug: body.problemSlug, level: body.level, design: body.design, writeup: body.writeup, designId });
   return { id: sub.id, designId: sub.designId };

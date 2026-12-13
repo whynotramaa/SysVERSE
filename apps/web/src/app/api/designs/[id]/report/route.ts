@@ -9,7 +9,7 @@ const Body = z.object({ reason: z.string().trim().min(3).max(1000), commentId: z
 
 export const POST = route<typeof Body, P>({ auth: true, body: Body }, async ({ user, params, body }) => {
   await requireDesign(params.id, user, 'viewer');
-  limit('report:' + user!.id, 10, 60 * 60 * 1000);
+  await limit('report:' + user!.id, 10, 60 * 60 * 1000);
   await db()
     .insert(reports)
     .values({ reporterId: user!.id, targetKind: body.commentId ? 'comment' : 'design', targetId: body.commentId ?? params.id, reason: body.reason });

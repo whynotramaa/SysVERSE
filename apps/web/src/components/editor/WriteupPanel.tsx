@@ -13,6 +13,12 @@ function YTextArea({ doc, field, readOnly, placeholder, rows = 5, label }: { doc
   const ref = useRef<HTMLTextAreaElement>(null);
   const ytext = writeupOf(doc).get(field) as Y.Text | undefined;
   const [value, setValue] = useState(() => ytext?.toString() ?? '');
+  // A different field or doc swaps the Y.Text: resync during render instead of in the effect.
+  const [src, setSrc] = useState(ytext);
+  if (src !== ytext) {
+    setSrc(ytext);
+    setValue(ytext?.toString() ?? '');
+  }
   const pendingSel = useRef<[number, number] | null>(null);
 
   useEffect(() => {
@@ -42,7 +48,6 @@ function YTextArea({ doc, field, readOnly, placeholder, rows = 5, label }: { doc
       setValue(next);
     };
     ytext.observe(on);
-    setValue(ytext.toString());
     return () => ytext.unobserve(on);
   }, [ytext]);
 

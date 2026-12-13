@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Button, TextInput, Textarea, Select, Field, Alert } from '@kitionstage/tessera/ui';
 import { useAction } from '@/lib/client/action';
+import { UserAvatar } from '@/components/UserAvatar';
 
 const api = async (url: string, method: string, json?: unknown) => {
   const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined });
@@ -13,7 +14,7 @@ const api = async (url: string, method: string, json?: unknown) => {
 const PROVIDER = { anthropic: 'Anthropic', gemini: 'Google Gemini', openai: 'OpenAI' } as const;
 type P = keyof typeof PROVIDER;
 
-export function SettingsClient({ user, plan, limits }: { user: { name: string; handle: string; email: string; bio: string }; plan: string; limits: Record<string, unknown> }) {
+export function SettingsClient({ user, plan, limits }: { user: { id: string; name: string; handle: string; email: string; bio: string }; plan: string; limits: Record<string, unknown> }) {
   const [name, setName] = useState(user.name);
   const [handle, setHandle] = useState(user.handle);
   const [bio, setBio] = useState(user.bio);
@@ -40,6 +41,7 @@ export function SettingsClient({ user, plan, limits }: { user: { name: string; h
   return (
     <main className="ss-page ss-page-narrow">
       <div className="ss-stack" style={{ ['--gap' as string]: '10px', marginBottom: 48 }}>
+        <UserAvatar userId={user.id} name={user.name} size={72} />
         <h1>Settings</h1>
         <p className="ss-lede">{user.email}</p>
       </div>

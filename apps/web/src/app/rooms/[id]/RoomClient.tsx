@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { INTERVIEW_STAGES, Scenario as ScenarioSchema, type ChaosEvent, type RoomRole, type StageId } from '@syssim/schema';
 import { designHashOf } from '@syssim/engine';
-import { Button, Select, Alert, Tag, Avatar, Segmented, Textarea, Field, useConfirm } from '@kitionstage/tessera/ui';
+import { UserAvatar } from '@/components/UserAvatar';
+import { Button, Select, Alert, Tag, Segmented, Textarea, Field, useConfirm } from '@kitionstage/tessera/ui';
 import { PlayIcon, PauseIcon, CopyIcon, ZapIcon, TrashIcon, ArrowLeftRightIcon, LockIcon, EyeIcon, ClipboardCheckIcon, ExternalLinkIcon } from '@kitionstage/tessera/icons/react';
 import { Editor, type EditorCtx } from '@/components/editor/Editor';
 import { CallPanel } from '@/components/rooms/CallPanel';
@@ -94,21 +95,14 @@ function RoomEditor(p: Props & { info: Info; live: RoomLive; role: RoomRole | nu
   const extraChaos = useMemo<ChaosEvent[]>(() => (state?.activeChaos ?? []).map(({ id: _id, injectedAt: _at, ...e }) => e as ChaosEvent), [state?.activeChaos]);
 
   // Runs are shared as inputs: everyone re-simulates the same design and scenario locally.
-  const [runRequest, setRunRequest] = useState<{ scenarioId: string; n: number } | null>(null);
-  const remote = useRef(false);
   const designRef = useRef<EditorCtx['design'] | null>(null);
-  useEffect(() => {
-    const r = live.lastRun;
-    if (!r || r.by === live.you?.userId) return;
-    remote.current = true;
-    setRunRequest((q) => ({ scenarioId: r.scenarioId, n: (q?.n ?? 0) + 1 }));
-  }, [live.lastRun, live.you?.userId]);
+  // Someone else's run replays here; each shared run has its own id, so it fires once.
+  const lastRun = live.lastRun;
+  const myId = live.you?.userId;
+  const runRequest = useMemo(() => (lastRun && lastRun.by !== myId ? { scenarioId: lastRun.scenarioId, n: lastRun.runId } : null), [lastRun, myId]);
   const onRunResult = useCallback(
-    (scenarioId: string) => {
-      if (remote.current) {
-        remote.current = false;
-        return;
-      }
+    (scenarioId: string, _r: unknown, meta: { requested: boolean }) => {
+      if (meta.requested) return;
       if (p.role === 'observer' || !designRef.current) return;
       live.send({ type: 'sim:run', scenarioId, seed: 1, designHash: designHashOf(designRef.current) });
     },
@@ -178,11 +172,11 @@ function Countdown({ live }: { live: RoomLive }) {
   const now = useNow(live.skew);
   const s = live.state;
   // The server pauses by pushing endsAt out on resume; freeze the display while paused.
-  const frozen = useRef<number | null>(null);
+  const [frozen, setFrozen] = useState<number | null>(null);
+  if (s?.endsAt && s.paused && frozen === null) setFrozen(s.endsAt - now);
+  if (!s?.paused && frozen !== null) setFrozen(null);
   if (!s?.endsAt) return null;
-  if (s.paused && frozen.current === null) frozen.current = s.endsAt - now;
-  if (!s.paused) frozen.current = null;
-  const left = s.paused ? (frozen.current ?? 0) : s.endsAt - now;
+  const left = s.paused ? (frozen ?? s.endsAt - now) : s.endsAt - now;
   return (
     <span className={`ss-countdown${left < 5 * 60_000 ? ' is-low' : ''}${s.paused ? ' is-paused' : ''}`} data-testid="countdown" aria-live="off">
       {s.paused ? 'Paused · ' : ''}
@@ -261,7 +255,7 @@ function RoomPanel(p: Props & { info: Info; live: RoomLive; role: RoomRole | nul
         <ul className="ss-people">
           {(live.members.length ? live.members : p.info.members.map((m) => ({ ...m, online: false }))).map((m) => (
             <li key={m.userId}>
-              <Avatar name={m.name} size={24} />
+              <UserAvatar userId={m.userId} name={m.name} size={24} />
               <span className="ss-people-name">
                 {m.name}
                 {m.userId === p.me.id ? ' (you)' : ''}

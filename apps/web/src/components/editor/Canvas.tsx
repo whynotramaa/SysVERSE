@@ -22,6 +22,7 @@ import {
   type EdgeChange,
   type Connection,
   type OnSelectionChangeParams,
+  type FitViewOptions,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type * as Y from 'yjs';
@@ -52,6 +53,9 @@ interface Props {
   onSelection?: (s: Selection) => void;
   onCursor?: (p: { x: number; y: number } | null) => void;
   focusNodeId?: string | null;
+  /** Whether the person has added something themselves; the view then never jumps to fit. */
+  isEdited?: () => boolean;
+  onEdit?: () => void;
   highlight?: string[];
 }
 
@@ -198,7 +202,11 @@ const FlowEdge = memo(function FlowEdge(p: EdgeProps<Edge<EdgeData>>) {
 
 const nodeTypes = { sys: SysNode, group: GroupBox };
 const edgeTypes = { flow: FlowEdge };
-const NODE_W = 184;
+const FIT: FitViewOptions = {
+  padding: typeof window !== 'undefined' && window.innerWidth > 900 ? { top: '40px', right: '40px', bottom: '40px', left: '200px' } : { top: '40px', right: '24px', bottom: '90px', left: '24px' },
+  maxZoom: 1,
+};
+const NODE_W = 196;
 const NODE_H = 86;
 
 function inferEdgeKind(design: Design, source: string, target: string): EdgeKind {
@@ -239,6 +247,9 @@ function CanvasInner(props: Props) {
     return m;
   }, [presence]);
   const hl = useMemo(() => new Set(highlight), [highlight]);
+  // Nodes are rebuilt from the doc on every change (presence, playback frames). Handing React Flow
+  // the size it already measured keeps it from hiding and re-measuring each node on every rebuild.
+  const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
 
   const nodes: Node[] = useMemo(() => {
     const out: Node[] = [];
@@ -252,6 +263,7 @@ function CanvasInner(props: Props) {
         position: pos,
         data: { group: g, remote: remoteBy.get(g.id) ?? [], readOnly },
         style: { width: g.w, height: g.h },
+        measured: measured[g.id],
         zIndex: g.kind === 'region' ? -2 : -1,
         selected: selected.has(g.id),
         draggable: !readOnly,
@@ -273,11 +285,12 @@ function CanvasInner(props: Props) {
         draggable: !readOnly,
         connectable: !readOnly,
         width: NODE_W,
+        measured: measured[n.id],
         ariaLabel: `${KIND_META[n.kind].label} ${n.label}${stats?.util !== undefined ? `, ${Math.round(stats.util * 100)}% utilized` : ''}${stats?.down ? ', down' : ''}`,
       });
     }
     return out;
-  }, [design, drag, selected, overlay, t, issueBy, remoteBy, hl, readOnly]);
+  }, [design, drag, selected, overlay, t, issueBy, remoteBy, hl, readOnly, measured]);
 
   const edges: Edge[] = useMemo(
     () =>
@@ -301,7 +314,11 @@ function CanvasInner(props: Props) {
     (gid: string) => {
       const ids = new Set<string>();
       const walk = (id: string) => {
-        for (const g of design.groups) if (g.parentId === id && !ids.has(g.id)) ids.add(g.id), walk(g.id);
+        for (const g of design.groups)
+          if (g.parentId === id && !ids.has(g.id)) {
+            ids.add(g.id);
+            walk(g.id);
+          }
         for (const n of design.nodes) if (n.parentId === id) ids.add(n.id);
       };
       walk(gid);
@@ -318,7 +335,10 @@ function CanvasInner(props: Props) {
       let selChanged = false;
       const moves: Record<string, { x: number; y: number }> = {};
       for (const c of changes) {
-        if (c.type === 'select') {
+        if (c.type === 'dimensions' && c.dimensions) {
+          const d = c.dimensions;
+          setMeasured((m) => (m[c.id]?.width === d.width && m[c.id]?.height === d.height ? m : { ...m, [c.id]: d }));
+        } else if (c.type === 'select') {
           selChanged = true;
           if (c.selected) nextSel.add(c.id);
           else nextSel.delete(c.id);
@@ -408,18 +428,37 @@ function CanvasInner(props: Props) {
     props.onSelection?.({ nodes: [...selected].filter((x) => nodeIds.has(x)), edges: [...selected].filter((x) => edgeIds.has(x)), groups: [...selected].filter((x) => groups.has(x)) });
   }, [selected, design]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Selecting the focused node is state, so it happens during render; panning the view is the effect.
+  const [focused, setFocused] = useState(props.focusNodeId);
+  if (focused !== props.focusNodeId) {
+    setFocused(props.focusNodeId);
+    const fid = props.focusNodeId?.split(':')[0];
+    if (fid && design.nodes.some((x) => x.id === fid)) setSelected(new Set([fid]));
+  }
   useEffect(() => {
     if (!props.focusNodeId) return;
     const fid = props.focusNodeId.split(':')[0];
     const n = design.nodes.find((x) => x.id === fid);
-    if (n) {
-      rf.setCenter(n.x + NODE_W / 2, n.y + NODE_H / 2, { zoom: Math.max(rf.getZoom(), 0.9), duration: 350 });
-      setSelected(new Set([n.id]));
-    }
+    if (n) rf.setCenter(n.x + NODE_W / 2, n.y + NODE_H / 2, { zoom: Math.max(rf.getZoom(), 0.9), duration: 350 });
   }, [props.focusNodeId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fit the view once, when a design's existing content first shows up (it can arrive after mount
+  // in live mode). Not when the person builds from an empty canvas: the view would slide out from
+  // under their pointer mid-drag.
+  const { onEdit, isEdited } = props;
+  const fitted = useRef(false);
+  const hasNodes = design.nodes.length > 0 || design.groups.length > 0;
+  useEffect(() => {
+    if (fitted.current || !hasNodes) return;
+    fitted.current = true;
+    if (isEdited?.()) return;
+    const id = requestAnimationFrame(() => void rf.fitView(FIT));
+    return () => cancelAnimationFrame(id);
+  }, [hasNodes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onDrop = useCallback(
     (ev: React.DragEvent) => {
+      onEdit?.();
       const kind = ev.dataTransfer.getData('application/x-syssim-kind') as NodeKind;
       const box = ev.dataTransfer.getData('application/x-syssim-group');
       if (readOnly || (!kind && !box)) return;
@@ -438,7 +477,7 @@ function CanvasInner(props: Props) {
       const id = edit.addNode(doc, kind, Math.round(x), Math.round(y), container?.id);
       setSelected(new Set([id]));
     },
-    [doc, design.groups, readOnly, rf],
+    [doc, design.groups, readOnly, rf, onEdit],
   );
 
   const onMove = useCallback(
@@ -461,8 +500,6 @@ function CanvasInner(props: Props) {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onSelectionChange={(_: OnSelectionChangeParams) => {}}
-        fitView
-        fitViewOptions={{ padding: typeof window !== 'undefined' && window.innerWidth > 900 ? { top: '40px', right: '40px', bottom: '40px', left: '200px' } : { top: '40px', right: '24px', bottom: '90px', left: '24px' }, maxZoom: 1 }}
         minZoom={0.1}
         maxZoom={2}
         deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}

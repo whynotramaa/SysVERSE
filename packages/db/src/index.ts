@@ -5,6 +5,7 @@ import * as schema from './schema';
 export * from './schema';
 export * from './crypto';
 export * from './plans';
+export * from './ratelimit';
 export { schema };
 export { sql, eq, and, or, desc, asc, inArray, isNull, gt, lt, gte } from 'drizzle-orm';
 

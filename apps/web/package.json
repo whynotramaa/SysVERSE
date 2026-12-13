@@ -8,10 +8,12 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@kitionstage/tessera": "0.1.1-stage.27",
+    "@oddfolk/avatars": "link:../../vendor/oddfolk-avatars",
     "@syssim/content": "workspace:*",
     "@syssim/db": "workspace:*",
     "@syssim/engine": "workspace:*",
@@ -32,6 +34,8 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0"
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1"
   }
 }

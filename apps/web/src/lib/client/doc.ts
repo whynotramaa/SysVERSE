@@ -18,6 +18,7 @@ export type Status = 'connecting' | 'online' | 'offline' | 'local' | 'static';
 
 export interface PresenceUser {
   clientId: number;
+  uid?: string;
   name: string;
   color: string;
   cursor?: { x: number; y: number } | null;
@@ -25,6 +26,12 @@ export interface PresenceUser {
 }
 
 const COLORS = ['var(--kui-chart-1)', 'var(--kui-chart-2)', 'var(--kui-chart-3)', 'var(--kui-chart-4)', 'var(--kui-chart-5)', 'var(--kui-chart-6)'];
+
+/** Moves a node or box under `parent`, or to the top level when there is none. */
+function reparent(m: Y.Map<unknown>, parent: string | undefined) {
+  if (parent) m.set('parentId', parent);
+  else m.delete('parentId');
+}
 
 function b64(u: Uint8Array) {
   let s = '';
@@ -44,7 +51,7 @@ export interface DesignDoc {
   undo: Y.UndoManager;
   status: Status;
   role: 'owner' | 'editor' | 'commenter' | 'viewer';
-  me: { name: string; color: string } | null;
+  me: { uid: string; name: string; color: string } | null;
   error: string | null;
 }
 
@@ -103,7 +110,7 @@ export function useDesignDoc(mode: DocMode): DesignDoc {
     const getToken = async () => {
       const r = await fetch(`/api/designs/${mode.designId}/collab-token${mode.roomId ? `?room=${encodeURIComponent(mode.roomId)}` : ''}`, { method: 'POST' });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Could not open this design');
-      return (await r.json()) as { token: string; role: DesignDoc['role']; name: string; url: string };
+      return (await r.json()) as { token: string; role: DesignDoc['role']; uid: string; name: string; url: string };
     };
     (async () => {
       try {
@@ -111,9 +118,9 @@ export function useDesignDoc(mode: DocMode): DesignDoc {
         if (dead) return;
         setRole(t.role);
         const color = COLORS[Math.abs(hashStr(t.name)) % COLORS.length];
-        setMe({ name: t.name, color });
+        setMe({ uid: t.uid, name: t.name, color });
         provider = new WebsocketProvider(t.url + '/doc', 'design:' + mode.designId, doc, { params: { token: t.token }, maxBackoffTime: 5000 });
-        provider.awareness.setLocalStateField('user', { name: t.name, color });
+        provider.awareness.setLocalStateField('user', { uid: t.uid, name: t.name, color });
         setAwareness(provider.awareness);
         provider.on('status', ({ status: s }: { status: string }) => {
           setStatus(s === 'connected' ? 'online' : s === 'connecting' ? 'connecting' : 'offline');
@@ -192,7 +199,7 @@ export function usePresence(awareness: Awareness | null): PresenceUser[] {
       const out: PresenceUser[] = [];
       awareness.getStates().forEach((s, id) => {
         if (id === awareness.clientID || !s.user) return;
-        out.push({ clientId: id, name: s.user.name, color: s.user.color, cursor: s.cursor ?? null, selected: s.selected ?? [] });
+        out.push({ clientId: id, uid: s.user.uid, name: s.user.name, color: s.user.color, cursor: s.cursor ?? null, selected: s.selected ?? [] });
       });
       setUsers(out);
     };
@@ -292,8 +299,8 @@ export const edit = {
         const g = groupsOf(doc).get(id);
         const parent = g?.get('parentId') as string | undefined;
         // Children move up to the deleted box's parent rather than vanishing with it.
-        for (const [, n] of nodesOf(doc)) if (n.get('parentId') === id) (parent ? n.set('parentId', parent) : n.delete('parentId'));
-        for (const [, gg] of groupsOf(doc)) if (gg.get('parentId') === id) (parent ? gg.set('parentId', parent) : gg.delete('parentId'));
+        for (const [, n] of nodesOf(doc)) if (n.get('parentId') === id) reparent(n, parent);
+        for (const [, gg] of groupsOf(doc)) if (gg.get('parentId') === id) reparent(gg, parent);
         groupsOf(doc).delete(id);
       }
     }, LOCAL);

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type * as Y from 'yjs';
 import { BUILTIN_SCENARIOS, REGIONS, type Group, Scenario as ScenarioSchema, type ChaosEvent, type Design, type GradeReport, type NodeKind, type Scenario, type SimResult, type Writeup, type Finding } from '@syssim/schema';
 import { designIssues, levelScenarios, MODELS_V1 } from '@syssim/engine';
-import { Button, IconButton, Tabs, Tag, Avatar, Alert, Tooltip, TooltipContent, TooltipTrigger } from '@kitionstage/tessera/ui';
+import { UserAvatar } from '@/components/UserAvatar';
+import { Button, IconButton, Tabs, Tag, Alert, Tooltip, TooltipContent, TooltipTrigger } from '@kitionstage/tessera/ui';
 import { Undo2Icon, Redo2Icon, CloudIcon, CloudOffIcon, ClipboardCheckIcon } from '@kitionstage/tessera/icons/react';
 import { useDesignDoc, useDesign, useWriteup, usePresence, edit, type DocMode, type DesignDoc } from '@/lib/client/doc';
 import { sim, SimRunError } from '@/lib/client/sim';
@@ -46,14 +47,15 @@ interface Props {
   tabs?: EditorTab[];
   defaultTab?: string;
   readOnly?: boolean;
-  onRunResult?: (scenarioId: string, r: SimResult) => void;
+  /** `requested` is true when the run came from `runRequest` (someone else started it), not a local click. */
+  onRunResult?: (scenarioId: string, r: SimResult, meta: { requested: boolean }) => void;
   /** Replay a stored result instead of running. */
   initialResult?: { scenarioId: string; result: SimResult; t?: number } | null;
   compact?: boolean;
   /** Replays: fetch a stored run instead of simulating (hidden scenarios never reach the browser). */
   loadRun?: (scenarioId: string) => Promise<SimResult>;
   /** Start a run from outside (a shared run in a room). Bump `n` to repeat. */
-  runRequest?: { scenarioId: string; n: number } | null;
+  runRequest?: { scenarioId: string; n: number | string } | null;
   /** Extra controls in the run bar. */
   runActions?: ReactNode;
 }
@@ -104,10 +106,15 @@ export function Editor(props: Props) {
   const issues = useMemo(() => designIssues(design, MODELS_V1, { maxNodes: problem?.maxNodes, defaultRegion: problem?.regions[0] }), [design, problem]);
   const errors = issues.filter((i) => i.severity === 'error');
 
+  const edited = useRef(false);
+  const isEdited = useCallback(() => edited.current, []);
+  const markEdited = useCallback(() => {
+    edited.current = true;
+  }, []);
   const focusNode = useCallback((id: string) => setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })), []);
 
   const doRun = useCallback(
-    async (scenarioId: string) => {
+    async (scenarioId: string, requested = false) => {
       const sc = scenarios.find((s) => s.scenario.id === scenarioId)?.scenario;
       if (!sc) return;
       setRun((r) => ({ ...r, running: true, progress: 0, error: null, playing: false }));
@@ -118,7 +125,7 @@ export function Editor(props: Props) {
           : await sim().simulate({ design, scenario: sc, extraChaos: props.extraChaos, sloP99Ms: problem?.slos.p99Ms }, (f) => setRun((r) => ({ ...r, progress: f })));
         runsRef.current.set(scenarioId, result);
         setRun((r) => ({ ...r, result, t: 0, playing: true, running: false, progress: 1, ms: performance.now() - t0 }));
-        props.onRunResult?.(scenarioId, result);
+        props.onRunResult?.(scenarioId, result, { requested });
       } catch (e) {
         const err = e instanceof SimRunError ? { message: e.message, issues: e.issues } : { message: (e as Error).message };
         setRun((r) => ({ ...r, running: false, error: err }));
@@ -130,7 +137,7 @@ export function Editor(props: Props) {
   useEffect(() => {
     if (props.runRequest) {
       setRun((r) => ({ ...r, scenarioId: props.runRequest!.scenarioId }));
-      void doRun(props.runRequest.scenarioId);
+      void doRun(props.runRequest.scenarioId, true);
     }
   }, [props.runRequest?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -201,12 +208,14 @@ export function Editor(props: Props) {
   const onCursor = useCallback((p: { x: number; y: number } | null) => awareness?.setLocalStateField('cursor', p), [awareness]);
 
   const addAtCenter = (kind: NodeKind) => {
+    edited.current = true;
     const n = design.nodes.length;
-    const id = edit.addNode(doc, kind, 120 + (n % 6) * 210, 120 + Math.floor(n / 6) * 130);
+    const id = edit.addNode(doc, kind, 120 + (n % 5) * 260, 120 + Math.floor(n / 5) * 150);
     setSelection({ nodes: [id], edges: [], groups: [] });
     setTab('inspect');
   };
   const addGroup = (kind: 'region' | 'az') => {
+    edited.current = true;
     const regions = design.groups.filter((g) => g.kind === 'region');
     let id: string;
     if (kind === 'region') {
@@ -268,12 +277,12 @@ export function Editor(props: Props) {
         <div className="ss-presence" aria-label="People here">
           {dd.me && (
             <span className="ss-avatar-ring" style={{ ['--c' as string]: dd.me.color }} title={dd.me.name + ' (you)'}>
-              <Avatar name={dd.me.name} size={24} />
+              <UserAvatar userId={dd.me.uid} name={dd.me.name} size={24} />
             </span>
           )}
           {presence.slice(0, 6).map((p) => (
             <span key={p.clientId} className="ss-avatar-ring" style={{ ['--c' as string]: p.color }} title={p.name}>
-              <Avatar name={p.name} size={24} />
+              <UserAvatar userId={p.uid ?? p.name} name={p.name} size={24} />
             </span>
           ))}
           {presence.length > 6 && <span className="ss-small ss-muted">+{presence.length - 6}</span>}
@@ -314,6 +323,8 @@ export function Editor(props: Props) {
               }}
               onCursor={onCursor}
               focusNodeId={focus ? focus.id + ':' + focus.n : null}
+              isEdited={isEdited}
+              onEdit={markEdited}
               highlight={highlight}
             />
             {design.nodes.length === 0 && !readOnly && (
