@@ -85,3 +85,24 @@
 }
 .ss-avatar-ring { display: inline-flex; border-radius: 999px; border: 2px solid var(--c); padding: 1px; }
 .ss-run.is-collapsed > :not(.ss-run-bar) { display: none; }
+
+.ss-only-narrow { display: none; }
+@media (max-width: 900px) {
+  .ss-only-wide { display: none; }
+  .ss-only-narrow { display: inline; }
+  /* Zoom controls sit above the bottom palette instead of under it. */
+  .ss-canvas .react-flow__controls { bottom: 84px; }
+}
+@media (max-width: 600px) {
+  /* Title on the first line, actions on the second. Local save status and the brief link are
+     already a tab away, so they drop out rather than push the primary action off screen. */
+  .ss-editor-head { padding: 8px 12px; row-gap: 4px; }
+  .ss-editor-title { flex: 1 0 100%; font-size: var(--kui-font-size-lg); }
+  .ss-status-slot:has(.kui-tag[data-tone='neutral']) { display: none; }
+  .ss-editor-head { column-gap: 2px; }
+  .ss-editor-head .ss-spacer { display: none; }
+  .ss-editor-head .kui-button { padding-inline: 12px; }
+  .ss-editor-head .kui-button[data-icon-only], .ss-editor-head .kui-icon-button { width: 34px; min-width: 34px; padding: 0; }
+  .ss-presence:empty { display: none; }
+  .ss-editor-canvas { height: 64vh; }
+}

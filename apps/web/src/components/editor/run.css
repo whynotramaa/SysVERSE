@@ -50,3 +50,9 @@
 .ss-stat:nth-child(2) { animation-delay: 30ms; } .ss-stat:nth-child(3) { animation-delay: 60ms; } .ss-stat:nth-child(4) { animation-delay: 90ms; }
 .ss-stat:nth-child(5) { animation-delay: 120ms; } .ss-stat:nth-child(6) { animation-delay: 150ms; } .ss-stat:nth-child(7) { animation-delay: 180ms; } .ss-stat:nth-child(8) { animation-delay: 210ms; }
 .ss-run-body { animation: ss-fade var(--ss-dur-3) var(--ss-ease) both; }
+
+@media (max-width: 600px) {
+  .ss-run-bar { padding: 10px 12px; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ss-run-bar > * { flex: none; }
+  .ss-run-bar .kui-select { min-width: 0 !important; width: 46vw; }
+}

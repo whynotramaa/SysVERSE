@@ -29,7 +29,7 @@ export function SandboxClient({ problem, level, signedIn, from }: { problem: Cli
           <>
             <span>{title}</span>
             {problem && (
-              <Link href={`/problems/${problem.slug}`} className="ss-small">
+              <Link href={`/problems/${problem.slug}`} className="ss-small ss-only-wide">
                 Brief
               </Link>
             )}

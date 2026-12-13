@@ -255,7 +255,9 @@ export function Editor(props: Props) {
     <div className={`ss-editor ${props.compact ? 'is-compact' : ''}`}>
       <header className="ss-editor-head">
         <div className="ss-editor-title">{props.title}</div>
-        <StatusPill status={dd.status} />
+        <span className="ss-status-slot">
+          <StatusPill status={dd.status} />
+        </span>
         {issues.length > 0 && (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -296,7 +298,8 @@ export function Editor(props: Props) {
         )}
         {problem && !props.loadRun && (
           <Button size="sm" variant="secondary" onClick={practiceGrade} loading={grading} disabled={errors.length > 0} data-testid="practice-grade">
-            <ClipboardCheckIcon size={14} /> Practice grade
+            <ClipboardCheckIcon size={14} /> <span className="ss-only-wide">Practice grade</span>
+            <span className="ss-only-narrow">Grade</span>
           </Button>
         )}
         {props.headerActions?.(ctx)}
@@ -330,7 +333,7 @@ export function Editor(props: Props) {
             {design.nodes.length === 0 && !readOnly && (
               <div className="ss-canvas-empty">
                 <p>
-                  <strong>Start with a client.</strong> Drag components from the left, or click one to drop it here. Connect them by dragging from a node’s right edge to another node.
+                  <strong>Start with a client.</strong> <span className="ss-only-wide">Drag components from the left, or click one to drop it here.</span><span className="ss-only-narrow">Tap a component below to drop it here.</span> Connect them by dragging from a node’s right edge to another node.
                 </p>
               </div>
             )}
