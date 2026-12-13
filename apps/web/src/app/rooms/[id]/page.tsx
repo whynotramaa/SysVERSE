@@ -27,7 +27,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
       problem={problem}
       level={room.problemLevel ?? problem?.levels[0].level ?? 1}
       me={{ id: user.id, name: user.name }}
-      livekit={!!process.env.LIVEKIT_URL && !!process.env.LIVEKIT_API_KEY}
+      livekit={!!process.env.LIVEKIT_URL && !!process.env.LIVEKIT_API_KEY && !!process.env.LIVEKIT_API_SECRET}
     />
   );
 }
