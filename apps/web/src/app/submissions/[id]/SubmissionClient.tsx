@@ -88,7 +88,7 @@ export function SubmissionClient({ initial, problem, design, writeup }: { initia
       }
       headerActions={() => (
         <>
-          {pdf === 'error' && <span className="ss-small ss-bad">The PDF is not ready. Is the grader running?</span>}
+          {pdf === 'error' && <span className="ss-small ss-bad">The PDF could not be made. Try again in a minute.</span>}
           {sub.designId && sub.mine && (
             <Link href={`/d/${sub.designId}`}>
               <Button size="sm" variant="secondary">

@@ -7,7 +7,7 @@ export * from './crypto';
 export * from './plans';
 export * from './ratelimit';
 export { schema };
-export { sql, eq, and, or, desc, asc, inArray, isNull, gt, lt, gte } from 'drizzle-orm';
+export { sql, eq, and, or, desc, asc, inArray, isNull, gt, lt, gte, lte } from 'drizzle-orm';
 
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql };
 

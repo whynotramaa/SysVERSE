@@ -4,6 +4,9 @@ import { submissions, eq, desc } from '@syssim/db';
 import { db } from '@/lib/server/db';
 import { route } from '@/lib/server/http';
 import { requireDesign } from '@/lib/server/designs';
+import { kick } from '@/lib/server/work';
+
+export const maxDuration = 300;
 
 export const GET = route({ auth: true }, async ({ user }) =>
   db()
@@ -26,5 +29,6 @@ export const POST = route({ auth: true, body: Body }, async ({ user, body }) => 
   const designId = body.designId ?? null;
   if (designId) await requireDesign(designId, user, 'editor');
   const sub = await createSubmission(db(), { userId: user!.id, problemSlug: body.problemSlug, level: body.level, design: body.design, writeup: body.writeup, designId });
+  kick(sub.id);
   return { id: sub.id, designId: sub.designId };
 });

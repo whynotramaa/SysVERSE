@@ -6,19 +6,18 @@ System design practice where the design actually runs. You draw an architecture,
 
 ```
 apps/
-  web/       Next.js 16 app: editor, problems, lessons, rooms, submissions
-  collab/    WebSocket server: Yjs documents and interview/competition rooms
-  grader/    Worker: runs hidden scenarios, writeup review, PDF export
+  web/       Next.js 16 app: editor, problems, lessons, rooms, submissions, grading
 packages/
   schema/    Zod types shared by everything (design, scenario, problem, protocol)
   engine/    The simulator and grader. Pure TypeScript, no I/O, seeded
   content/   Problems, lessons, scenarios, and a harness that checks them
   db/        Drizzle schema, plans and limits, token signing
-  jobs/      Queue (pg-boss), storage, submissions, problem catalog
+  jobs/      Grading, writeup review, PDF export, storage, submissions, catalog
+  live/      Realtime over HTTP: Yjs doc sync and room state, all in Postgres
   ydoc/      Yjs document model for designs and writeups
 ```
 
-Hidden scenarios and reference designs never reach the browser. The web app imports only `@syssim/content/pipeline`, `/scenarios` and `/lessons`, and graded runs happen in the grader against the design stored on the server.
+Hidden scenarios and reference designs never reach the browser. The web app imports only `@syssim/content/pipeline`, `/scenarios` and `/lessons`, and graded runs happen on the server against the stored design.
 
 ## Run it locally
 
@@ -28,10 +27,10 @@ You need Node 22, pnpm 10 and Postgres.
 pnpm install
 cp apps/web/.env.example apps/web/.env.local     # then edit
 pnpm db:migrate && pnpm db:seed
-pnpm dev                                         # web :3000, collab :4001, grader :4002
+pnpm dev                                         # web :3000
 ```
 
-`STORAGE_DIR` must point to the same folder for web and grader. Without `RESEND_API_KEY`, the sign-in code is returned by the API in development so you can sign in without email. Sign-in is email plus a six digit code; there is no GitHub or Google login.
+Everything runs inside the Next app, so it deploys to Vercel as is. Results and PDFs go to Postgres unless `S3_BUCKET` or `STORAGE_DIR` is set. Without `RESEND_API_KEY`, the sign-in code is returned by the API in development so you can sign in without email. Sign-in is email plus a six digit code; there is no GitHub or Google login.
 
 ### Optional services
 
@@ -42,6 +41,27 @@ pnpm dev                                         # web :3000, collab :4001, grad
 | Writeup review by an LLM | a provider key, sealed with `KEY_ENCRYPTION_SECRET` |
 
 Rooms work without LiveKit; the call panel just says it is off.
+
+## How it runs on Vercel
+
+```
+ browser ──POST /api/submissions──▶ function ──after()──▶ grade ─▶ review ─▶ done
+    │                                   │
+    └──GET /api/submissions/:id ────────┘  (a poll re-kicks work whose claim went stale)
+
+ cron, daily ─▶ /api/cron/sweep  (finishes anything still stuck)
+
+ editor ──POST updates──▶ /api/live/doc ──▶ doc_updates ──fold──▶ designs.yjs_state
+        ◀──long-poll 20s──┘
+ room   ──POST intent───▶ /api/rooms/:id/live ──▶ rooms row (FOR UPDATE) + room_events
+        ◀──long-poll 20s──┘
+```
+
+No sockets and no worker process. Grading claims rows atomically, so a retry or a second
+poll can never grade the same submission twice. Set `CRON_SECRET` in Vercel for the sweep.
+
+Vercel project settings: Root Directory `apps/web`. `apps/web/vercel.json` sets the build to run
+migrations first and registers the cron.
 
 ## Fonts
 

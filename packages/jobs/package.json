@@ -12,11 +12,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "pg-boss": "^12.0.0",
     "@aws-sdk/client-s3": "^3.700.0",
     "@syssim/db": "workspace:*",
     "@syssim/content": "workspace:*",
     "@syssim/engine": "workspace:*",
-    "@syssim/schema": "workspace:*"
+    "@syssim/schema": "workspace:*",
+    "pdf-lib": "^1.17.1",
+    "zod": "^4.1.0"
   }
 }

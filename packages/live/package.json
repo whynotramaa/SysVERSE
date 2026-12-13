@@ -1,11 +1,14 @@
 {
-  "name": "@syssim/collab",
+  "name": "@syssim/live",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -13,10 +16,10 @@
     "@syssim/jobs": "workspace:*",
     "@syssim/schema": "workspace:*",
     "@syssim/ydoc": "workspace:*",
-    "lib0": "^0.2.99",
-    "ws": "^8.18.0",
-    "y-protocols": "^1.0.6",
     "yjs": "^13.6.0"
   },
-  "devDependencies": { "@types/ws": "^8.5.0", "y-websocket": "^3.0.0", "@syssim/content": "workspace:*" }
+  "devDependencies": {
+    "@syssim/content": "workspace:*",
+    "y-protocols": "^1.0.6"
+  }
 }

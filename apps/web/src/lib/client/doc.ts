@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as Y from 'yjs';
-import { WebsocketProvider } from 'y-websocket';
 import type { Awareness } from 'y-protocols/awareness';
+import { HttpProvider } from './live';
 import { defaultConfig, type Design, type DesignEdge, type DesignNode, type Group, type NodeKind, type Writeup, type EdgeKind } from '@syssim/schema';
 import { applyDesign, applyWriteup, designFromDoc, writeupFromDoc, initDoc, nodesOf, edgesOf, groupsOf, nodeToY, edgeToY, groupToY, metaOf } from '@syssim/ydoc';
 import { KIND_META } from './nodeMeta';
@@ -105,12 +105,12 @@ export function useDesignDoc(mode: DocMode): DesignDoc {
       };
     }
 
-    let provider: WebsocketProvider | null = null;
+    let provider: HttpProvider | null = null;
     let dead = false;
     const getToken = async () => {
       const r = await fetch(`/api/designs/${mode.designId}/collab-token${mode.roomId ? `?room=${encodeURIComponent(mode.roomId)}` : ''}`, { method: 'POST' });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Could not open this design');
-      return (await r.json()) as { token: string; role: DesignDoc['role']; uid: string; name: string; url: string };
+      return (await r.json()) as { token: string; role: DesignDoc['role']; uid: string; name: string };
     };
     (async () => {
       try {
@@ -119,17 +119,22 @@ export function useDesignDoc(mode: DocMode): DesignDoc {
         setRole(t.role);
         const color = COLORS[Math.abs(hashStr(t.name)) % COLORS.length];
         setMe({ uid: t.uid, name: t.name, color });
-        provider = new WebsocketProvider(t.url + '/doc', 'design:' + mode.designId, doc, { params: { token: t.token }, maxBackoffTime: 5000 });
+        let first: string | null = t.token;
+        provider = new HttpProvider(doc, 'design:' + mode.designId, {
+          // The first call reuses the token we already have; later ones are refreshes.
+          token: async () => {
+            if (first) {
+              const f = first;
+              first = null;
+              return f;
+            }
+            return (await getToken()).token;
+          },
+          onStatus: (s) => setStatus(s),
+          onError: (m) => setError(m),
+        });
         provider.awareness.setLocalStateField('user', { uid: t.uid, name: t.name, color });
         setAwareness(provider.awareness);
-        provider.on('status', ({ status: s }: { status: string }) => {
-          setStatus(s === 'connected' ? 'online' : s === 'connecting' ? 'connecting' : 'offline');
-          // Tokens are short-lived: fetch a fresh one before each reconnect.
-          if (s === 'disconnected')
-            getToken()
-              .then((n) => provider && (provider.params = { token: n.token }))
-              .catch(() => {});
-        });
       } catch (e) {
         setError((e as Error).message);
         setStatus('offline');

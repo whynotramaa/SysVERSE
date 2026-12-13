@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Expects `pnpm dev` (web, collab, grader) to be running already.
+// Expects `pnpm dev` to be running already.
 export default defineConfig({
   testDir: './e2e',
   timeout: 90_000,

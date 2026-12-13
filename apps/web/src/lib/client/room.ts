@@ -32,7 +32,7 @@ export interface RoomLive {
   send: (m: ClientRoomMessage) => void;
 }
 
-/** One socket per room: stage, timer, chaos, shared runs and presence. Reconnects with backoff. */
+/** One long-poll per room: stage, timer, chaos, shared runs and presence. Retries with backoff. */
 export function useRoom(roomId: string): RoomLive {
   const [status, setStatus] = useState<RoomLive['status']>('connecting');
   const [state, setState] = useState<RoomState | null>(null);
@@ -42,99 +42,82 @@ export function useRoom(roomId: string): RoomLive {
   const [lastRun, setLastRun] = useState<SharedRun | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [swaps, setSwaps] = useState(0);
-  const ws = useRef<WebSocket | null>(null);
+  const flash = useCallback((message: string) => {
+    setError(message);
+    setTimeout(() => setError((e) => (e === message ? null : e)), 5000);
+  }, []);
+  // After a send, a poll that is backing off retries at once. A waiting poll wakes on the new event by itself.
+  const poke = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    let dead = false;
+    const abort = new AbortController();
+    let cursor = 0;
     let tries = 0;
-    let ping: ReturnType<typeof setInterval> | null = null;
-    let retry: ReturnType<typeof setTimeout> | null = null;
+    let wake: (() => void) | null = null;
+    poke.current = () => wake?.();
 
-    const onMessage = (m: ServerRoomMessage) => {
-      switch (m.type) {
-        case 'room:state':
-          setState(m.state);
-          setMembers(m.members);
-          setYou(m.you);
-          break;
-        case 'room:stage_changed':
-          setState((s) => (s ? { ...s, stage: m.stage, stageStartedAt: m.at } : s));
-          break;
-        case 'room:timer':
-          setSkew(m.now - Date.now());
-          setState((s) => (s ? { ...s, endsAt: m.endsAt, stageStartedAt: m.stageStartedAt, paused: m.paused } : s));
-          break;
-        case 'chaos:inject':
-          setState((s) => (s ? { ...s, activeChaos: [...s.activeChaos, m.event] } : s));
-          break;
-        case 'chaos:cleared':
-          setState((s) => (s ? { ...s, activeChaos: m.id ? s.activeChaos.filter((e) => e.id !== m.id) : [] } : s));
-          break;
-        case 'sim:run_shared':
-          setLastRun({ runId: m.runId, scenarioId: m.scenarioId, seed: m.seed, by: m.by, at: m.at });
-          break;
-        case 'competition:locked':
-          setState((s) => (s ? { ...s, competition: { ...s.competition, locked: true, lockedAt: m.at } } : s));
-          break;
-        case 'competition:revealed':
-          setState((s) => (s ? { ...s, competition: { ...s.competition, revealed: true } } : s));
-          break;
-        case 'room:swapped':
-          setSwaps((n) => n + 1);
-          setState((s) => (s ? { ...s, swapped: true, activeChaos: [] } : s));
-          break;
-        case 'error':
-          setError(m.message);
-          setTimeout(() => setError((e) => (e === m.message ? null : e)), 5000);
-          break;
-      }
+    const onEvent = (m: ServerRoomMessage) => {
+      if (m.type === 'sim:run_shared') setLastRun({ runId: m.runId, scenarioId: m.scenarioId, seed: m.seed, by: m.by, at: m.at });
+      else if (m.type === 'room:swapped') setSwaps((n) => n + 1);
+      else if (m.type === 'error') flash(m.message);
     };
 
-    const connect = async () => {
-      setStatus('connecting');
-      try {
-        const r = await fetch(`/api/rooms/${roomId}/token`, { method: 'POST' });
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error ?? 'Could not join the room');
-        if (dead) return;
-        const sock = new WebSocket(`${j.url}/room/${encodeURIComponent(roomId)}?token=${encodeURIComponent(j.token)}`);
-        ws.current = sock;
-        sock.onopen = () => {
+    const loop = async () => {
+      while (!abort.signal.aborted) {
+        try {
+          const r = await fetch(`/api/rooms/${roomId}/live?since=${cursor}`, { signal: abort.signal, cache: 'no-store' });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            if (r.status === 401 || r.status === 403 || r.status === 404) {
+              setStatus('offline');
+              setError(j.error ?? 'Could not join the room');
+              return;
+            }
+            throw new Error(j.error ?? 'room sync failed');
+          }
+          setSkew(j.now - Date.now());
+          if (cursor > 0) for (const e of j.events as ServerRoomMessage[]) onEvent(e);
+          if (j.state) {
+            setState(j.state.state);
+            setMembers(j.state.members);
+            setYou(j.state.you);
+          }
+          cursor = j.cursor;
           tries = 0;
           setStatus('online');
-          ping = setInterval(() => sock.readyState === WebSocket.OPEN && sock.send(JSON.stringify({ type: 'ping' })), 25_000);
-        };
-        sock.onmessage = (e) => {
-          try {
-            onMessage(JSON.parse(e.data as string));
-          } catch {}
-        };
-        sock.onclose = () => {
-          if (ping) clearInterval(ping);
-          if (dead) return;
+        } catch {
+          if (abort.signal.aborted) return;
           setStatus('offline');
-          retry = setTimeout(connect, Math.min(15_000, 500 * 2 ** tries++));
-        };
-      } catch (e) {
-        if (dead) return;
-        setStatus('offline');
-        setError((e as Error).message);
-        retry = setTimeout(connect, Math.min(15_000, 1000 * 2 ** tries++));
+          await new Promise<void>((res) => {
+            const t = setTimeout(res, Math.min(15_000, 500 * 2 ** tries++));
+            wake = () => (clearTimeout(t), res());
+          });
+          wake = null;
+        }
       }
     };
-    void connect();
+    void loop();
+    const bye = () => navigator.sendBeacon?.(`/api/rooms/${roomId}/live`, new Blob([JSON.stringify({ leave: true })], { type: 'application/json' }));
+    window.addEventListener('pagehide', bye);
     return () => {
-      dead = true;
-      if (ping) clearInterval(ping);
-      if (retry) clearTimeout(retry);
-      ws.current?.close();
+      abort.abort();
+      poke.current = null;
+      window.removeEventListener('pagehide', bye);
     };
-  }, [roomId]);
+  }, [roomId, flash]);
 
-  const send = useCallback((m: ClientRoomMessage) => {
-    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
-    else setError('Not connected to the room yet.');
-  }, []);
+  const send = useCallback(
+    (m: ClientRoomMessage) => {
+      void fetch(`/api/rooms/${roomId}/live`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: m }) })
+        .then(async (r) => {
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || j.error) flash(j.error ?? 'That did not go through. Try again.');
+          poke.current?.();
+        })
+        .catch(() => flash('Not connected to the room. Try again in a moment.'));
+    },
+    [roomId, flash],
+  );
 
   return { status, state, members, you, skew, lastRun, error, swaps, send };
 }

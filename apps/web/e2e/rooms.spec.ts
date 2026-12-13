@@ -39,7 +39,7 @@ test('interview room: join by code, shared timer, injected failure reaches the c
 
   // A run on one side replays on the other exactly once, without echoing back.
   const sent: string[] = [];
-  cand.page.on('websocket', (ws) => ws.on('framesent', (f) => typeof f.payload === 'string' && f.payload.includes('sim:run') && sent.push(f.payload)));
+  cand.page.on('request', (r) => r.method() === 'POST' && r.url().includes('/live') && (r.postData() ?? '').includes('sim:run') && sent.push(r.postData()!));
   const hp = host.page;
   await hp.getByTestId('palette-client').click();
   await hp.getByTestId('palette-service').click();
@@ -91,7 +91,7 @@ test('interview replay rebuilds the design from the recorded ops', async ({ brow
   await expect(host.page.getByTestId('room-panel')).toBeVisible({ timeout: 30_000 });
   await host.page.getByTestId('start-timer').click();
   await host.page.getByTestId('palette-client').click();
-  await host.page.waitForTimeout(2500); // the collab server persists ops on a short debounce
+  await host.page.waitForTimeout(2500); // edits are batched before they are posted
   const id = host.page.url().split('/').pop()!;
   await host.page.goto(`/rooms/${id}/replay`, { waitUntil: 'networkidle' });
   const range = host.page.getByTestId('replay-range');

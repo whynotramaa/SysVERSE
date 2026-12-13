@@ -2,7 +2,9 @@ import { gzipSync } from 'node:zlib';
 import { Design, Writeup, type GradeReport, type LlmReview } from '@syssim/schema';
 import { gradeDesign } from '@syssim/content';
 import { type Db, submissions, designSnapshots, simResults, eq } from '@syssim/db';
-import { resolveProblem, activeModels, userPlan, enqueueReview, getStorage } from '@syssim/jobs';
+import { resolveProblem, activeModels } from '../catalog';
+import { userPlan } from '../submit';
+import { getStorage } from '../storage';
 
 export interface GradeOutcome {
   status: 'graded' | 'failed';
@@ -14,12 +16,11 @@ export interface GradeOutcome {
  * Grade one submission: visible scenarios for everyone, hidden ones when the plan allows,
  * on the active model set. Idempotent: a re-delivered job re-grades to the same numbers.
  */
-export async function processGrade(db: Db, submissionId: string, opts: { enqueue?: boolean; llmAvailable?: boolean } = {}): Promise<GradeOutcome> {
+export async function processGrade(db: Db, submissionId: string, opts: { llmAvailable?: boolean } = {}): Promise<GradeOutcome> {
   const [sub] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
   if (!sub) throw new Error('submission not found: ' + submissionId);
   if (sub.status === 'graded') return { status: 'graded', report: sub.reportJson as GradeReport };
 
-  await db.update(submissions).set({ status: 'running' }).where(eq(submissions.id, sub.id));
   try {
     const [snap] = sub.snapshotId ? await db.select().from(designSnapshots).where(eq(designSnapshots.id, sub.snapshotId)) : [];
     if (!snap) throw new Error('snapshot missing');
@@ -64,13 +65,14 @@ export async function processGrade(db: Db, submissionId: string, opts: { enqueue
         costUsdMonth: report.costUsdMonth,
         gradedAt: new Date(),
         error: null,
+        claimedAt: null,
+        reviewDueAt: wantsReview ? new Date() : null,
       })
       .where(eq(submissions.id, sub.id));
-    if (wantsReview && opts.enqueue !== false) await enqueueReview(sub.id);
     return { status: 'graded', report, review };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    await db.update(submissions).set({ status: 'failed', error: msg }).where(eq(submissions.id, sub.id));
+    await db.update(submissions).set({ status: 'failed', error: msg, claimedAt: null }).where(eq(submissions.id, sub.id));
     return { status: 'failed' };
   }
 }

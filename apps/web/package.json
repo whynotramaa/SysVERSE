@@ -27,9 +27,9 @@
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",
     "y-protocols": "^1.0.6",
-    "y-websocket": "^3.0.0",
     "yjs": "^13.6.0",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@syssim/live": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

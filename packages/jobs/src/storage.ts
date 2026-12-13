@@ -1,9 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { getDb, blobs, eq } from '@syssim/db';
 
 /**
  * Object storage for replays, audio, PDF reports and large sim series.
- * S3-compatible (S3, R2, MinIO) when S3_BUCKET is set, otherwise a local directory.
+ * S3-compatible (S3, R2, MinIO) when S3_BUCKET is set, a local directory when STORAGE_DIR is set,
+ * otherwise Postgres, which keeps a serverless deploy down to one database.
  * Keys are content paths like `reports/<id>.pdf`; values come back as `storage://<key>`.
  */
 export interface Storage {
@@ -57,8 +59,25 @@ export function s3Storage(bucket: string): Storage {
   };
 }
 
+export function dbStorage(): Storage {
+  return {
+    async put(key, body, contentType) {
+      const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : body;
+      await getDb()
+        .insert(blobs)
+        .values({ key: safe(key), contentType, body: bytes })
+        .onConflictDoUpdate({ target: blobs.key, set: { body: bytes, contentType } });
+      return 'storage://' + key;
+    },
+    async get(key) {
+      const [row] = await getDb().select({ body: blobs.body }).from(blobs).where(eq(blobs.key, safe(key)));
+      return row?.body ?? null;
+    },
+  };
+}
+
 let cached: Storage | undefined;
 export function getStorage(): Storage {
-  return (cached ??= process.env.S3_BUCKET ? s3Storage(process.env.S3_BUCKET) : localStorage());
+  return (cached ??= process.env.S3_BUCKET ? s3Storage(process.env.S3_BUCKET) : process.env.STORAGE_DIR ? localStorage() : dbStorage());
 }
 export const storageKey = (url: string) => (url.startsWith('storage://') ? url.slice('storage://'.length) : null);

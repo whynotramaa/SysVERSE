@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { Design, Writeup, type GradeReport, type LlmReview, type Problem } from '@syssim/schema';
 import { withWriteupScore, KIND_LABEL } from '@syssim/engine';
 import { type Db, submissions, designSnapshots, apiKeys, eq, and, unseal } from '@syssim/db';
-import { resolveProblem, userPlan, takeDaily, refundDaily } from '@syssim/jobs';
+import { resolveProblem } from '../catalog';
+import { userPlan } from '../submit';
+import { takeDaily, refundDaily } from '../usage';
 
 /* ------------------------------------------------------------------ */
 /*  Prompt                                                             */

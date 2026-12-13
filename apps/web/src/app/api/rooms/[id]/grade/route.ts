@@ -3,6 +3,9 @@ import { designs, rooms, roomMembers, eq, inArray } from '@syssim/db';
 import { db } from '@/lib/server/db';
 import { route, HttpError } from '@/lib/server/http';
 import { getRoom, roomState } from '@/lib/server/rooms';
+import { kick } from '@/lib/server/work';
+
+export const maxDuration = 300;
 
 type P = { id: string };
 
@@ -34,6 +37,7 @@ export const POST = route<undefined, P>({ auth: true }, async ({ user, params })
       competitionRoomId: room.id,
       teamId: team,
     });
+    kick(sub.id);
     out.push({ team, submissionId: sub.id });
   }
   await db().update(rooms).set({ endedAt: new Date() }).where(eq(rooms.id, room.id));

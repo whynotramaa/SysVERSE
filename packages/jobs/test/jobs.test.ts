@@ -1,18 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { getDb, closeDb, users, submissions, apiKeys, seal, eq, sql } from '@syssim/db';
 import { migrateAndSeed } from '@syssim/db/migrate';
-import { createSubmission, SubmitError, takeDaily } from '@syssim/jobs';
+import { createSubmission, SubmitError, takeDaily, drive, claimGrade, sweep, needsWork } from '../src/index';
 import { getProblem } from '@syssim/content';
 import type { GradeReport, LlmReview } from '@syssim/schema';
-import { processGrade } from '../src/grade';
-import { processReview, buildReviewInput, parseModelJson } from '../src/review';
-import { processExport } from '../src/pdf';
+import { processGrade } from '../src/work/grade';
+import { processReview, buildReviewInput, parseModelJson } from '../src/work/review';
+import { processExport } from '../src/work/pdf';
 
 const URL = process.env.TEST_GRADER_DATABASE_URL ?? 'postgres://syssim:syssim@localhost:5432/syssim_test_grader';
-process.env.STORAGE_DIR = mkdtempSync(path.join(tmpdir(), 'syssim-store-'));
 process.env.DATABASE_URL = URL;
 const SECRET = 'test-secret-at-least-16';
 
@@ -37,38 +33,58 @@ beforeAll(async () => {
 afterAll(() => closeDb(URL));
 
 describe('grader', () => {
+  it('lets exactly one of many concurrent callers claim a grade, then drives it to graded', async () => {
+    const db = getDb(URL);
+    const p = getProblem('url-shortener')!;
+    const sub = await createSubmission(db, { userId: freeUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup: null });
+    const wins = await Promise.all(Array.from({ length: 8 }, () => claimGrade(db, sub.id)));
+    expect(wins.filter(Boolean)).toHaveLength(1);
+    // A fresh claim is not stale, so drive() leaves it to its owner.
+    await drive(db, sub.id);
+    expect((await db.select().from(submissions).where(eq(submissions.id, sub.id)))[0].status).toBe('running');
+    // The owner died: age the claim past the stale window and the sweep finishes the job.
+    await db.execute(sql`update submissions set claimed_at = now() - interval '10 minutes' where id = ${sub.id}`);
+    const row = (await db.select().from(submissions).where(eq(submissions.id, sub.id)))[0];
+    expect(needsWork(row)).toBe(true);
+    const s = await sweep(db);
+    expect(s.done).toBeGreaterThanOrEqual(1);
+    const done = (await db.select().from(submissions).where(eq(submissions.id, sub.id)))[0];
+    expect(done.status).toBe('graded');
+    expect(needsWork(done)).toBe(false);
+  });
+
   it('grades a free user on visible scenarios only, and refuses Pro problems', async () => {
     const db = getDb(URL);
     const p = getProblem('url-shortener')!;
-    const sub = await createSubmission(db, { userId: freeUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup, enqueue: false });
-    const out = await processGrade(db, sub.id, { enqueue: false });
+    const sub = await createSubmission(db, { userId: freeUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup });
+    const out = await processGrade(db, sub.id);
     expect(out.status).toBe('graded');
     expect(out.report!.verdicts.every((v) => !v.hidden)).toBe(true);
     expect(out.review!.status).toBe('skipped'); // LLM reviews are a Pro feature
 
     const pro = getProblem('payments-ledger')!;
-    await expect(createSubmission(db, { userId: freeUser, problemSlug: pro.slug, level: 1, design: pro.referenceDesigns['1'], writeup: null, enqueue: false })).rejects.toBeInstanceOf(SubmitError);
+    await expect(createSubmission(db, { userId: freeUser, problemSlug: pro.slug, level: 1, design: pro.referenceDesigns['1'], writeup: null })).rejects.toBeInstanceOf(SubmitError);
   });
 
   it('grades a Pro user on hidden scenarios too, pinned to an immutable snapshot', async () => {
     const db = getDb(URL);
     const p = getProblem('url-shortener')!;
-    const sub = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup, enqueue: false });
-    const out = await processGrade(db, sub.id, { enqueue: false });
+    const sub = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup });
+    const out = await processGrade(db, sub.id);
     expect(out.report!.verdicts.some((v) => v.hidden)).toBe(true);
     expect(out.report!.scores.passed).toBe(true);
     // Same design and writeup: same snapshot hash, same numbers.
-    const again = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup, designId: sub.designId, enqueue: false });
+    const again = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup, designId: sub.designId });
     expect(again.snapshotHash).toBe(sub.snapshotHash);
-    const out2 = await processGrade(db, again.id, { enqueue: false });
+    const out2 = await processGrade(db, again.id);
     expect(out2.report!.scores.total).toBe(out.report!.scores.total);
   });
 
   it('passes the writeup to the model as quoted data and folds only the writeup score in', async () => {
     const db = getDb(URL);
     const p = getProblem('url-shortener')!;
-    const sub = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup, enqueue: false });
-    const graded = await processGrade(db, sub.id, { enqueue: false });
+    const sub = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup });
+    const graded = await processGrade(db, sub.id);
     await db.insert(apiKeys).values({ userId: proUser, provider: 'gemini', sealed: seal('fake-key', SECRET, proUser), last4: '-key' });
 
     let seen: { url: string; body: string; key: string | null } | null = null;
@@ -102,8 +118,8 @@ describe('grader', () => {
   it('keeps the grade when the provider is down, and marks the review failed after the last attempt', async () => {
     const db = getDb(URL);
     const p = getProblem('url-shortener')!;
-    const sub = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup: { ...writeup, requirements: 'other' }, enqueue: false });
-    await processGrade(db, sub.id, { enqueue: false });
+    const sub = await createSubmission(db, { userId: proUser, problemSlug: p.slug, level: 1, design: p.referenceDesigns['1'], writeup: { ...writeup, requirements: 'other' } });
+    await processGrade(db, sub.id);
     process.env.GEMINI_API_KEY = 'server-key';
     const down = (async () => new Response('overloaded', { status: 503 })) as unknown as typeof fetch;
     await expect(processReview(db, sub.id, { fetch: down, attempt: 0, maxAttempts: 2 })).rejects.toThrow();
@@ -120,7 +136,7 @@ describe('grader', () => {
     const [sub] = await db.select().from(submissions).where(eq(submissions.userId, proUser)).limit(1);
     const url = await processExport(db, sub.id);
     expect(url).toMatch(/^storage:\/\/reports\/.+\.pdf$/);
-    const { getStorage } = await import('@syssim/jobs');
+    const { getStorage } = await import('../src/index');
     const bytes = await getStorage().get(url.slice('storage://'.length));
     expect(Buffer.from(bytes!.slice(0, 5)).toString()).toBe('%PDF-');
     expect(bytes!.length).toBeGreaterThan(5000);

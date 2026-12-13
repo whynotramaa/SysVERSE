@@ -28,6 +28,8 @@ export const RoomState = z.object({
   startedAt: z.number().nullable().default(null),
   endsAt: z.number().nullable().default(null),
   paused: z.boolean().default(false),
+  /** When the current pause began, so resuming pushes the clock out by exactly the paused span. */
+  pausedAt: z.number().nullable().default(null),
   activeChaos: z.array(ChaosEvent.and(z.object({ id: z.string(), injectedAt: z.number() }))).default([]),
   sharedRun: z
     .object({ runId: z.string(), scenarioId: z.string(), seed: z.number(), designHash: z.string(), startedBy: z.string(), at: z.number() })
@@ -42,7 +44,7 @@ export const RoomState = z.object({
 export type RoomState = z.infer<typeof RoomState>;
 
 /* ------------------------------------------------------------------ */
-/*  Wire protocol for /room/<id> (JSON frames)                         */
+/*  Room protocol: clients POST intents, long-poll for these messages  */
 /* ------------------------------------------------------------------ */
 
 export const ClientRoomMessage = z.discriminatedUnion('type', [

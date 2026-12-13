@@ -1,10 +1,10 @@
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import { RoomState, type RoomRole } from '@syssim/schema';
-import { rooms, roomMembers, designs, designMembers, users, eq, and, gte, sql, signToken } from '@syssim/db';
+import { rooms, roomMembers, designs, designMembers, users, eq, and, gte, sql } from '@syssim/db';
 import { db } from './db';
 import { HttpError } from './http';
-import { createDesign, collabSecret, collabUrl } from './designs';
+import { createDesign } from './designs';
 import type { SessionUser } from './auth';
 
 export type RoomRow = typeof rooms.$inferSelect;
@@ -115,10 +115,6 @@ export async function joinRoom(user: SessionUser, code: string, team?: string | 
 
 async function grant(designId: string, userId: string, role: 'editor' | 'viewer') {
   await db().insert(designMembers).values({ designId, userId, role }).onConflictDoUpdate({ target: [designMembers.designId, designMembers.userId], set: { role } });
-}
-
-export function roomToken(user: SessionUser, roomId: string, role: RoomRole, team: string | null) {
-  return { token: signToken({ uid: user.id, name: user.name, room: roomId, role, team }, collabSecret(), 300), url: collabUrl() };
 }
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

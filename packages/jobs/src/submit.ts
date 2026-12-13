@@ -3,7 +3,6 @@ import { designHashOf, hashOf } from '@syssim/engine';
 import { type Db, users, plans, designs, designSnapshots, submissions, eq, and, type PlanLimits } from '@syssim/db';
 import { resolveProblem } from './catalog';
 import { takeDaily } from './usage';
-import { enqueueGrade } from './index';
 
 export class SubmitError extends Error {
   constructor(public code: 'bad_request' | 'not_found' | 'plan_required' | 'rate_limited' | 'forbidden', message: string) {
@@ -45,7 +44,6 @@ export interface SubmitInput {
   designId?: string | null;
   competitionRoomId?: string | null;
   teamId?: string | null;
-  enqueue?: boolean;
 }
 
 export async function createSubmission(db: Db, i: SubmitInput) {
@@ -90,6 +88,5 @@ export async function createSubmission(db: Db, i: SubmitInput) {
       teamId: i.teamId ?? null,
     })
     .returning();
-  if (i.enqueue !== false) await enqueueGrade(sub.id);
   return sub;
 }

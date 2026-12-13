@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import type { GradeReport, LlmReview, SimResult } from '@syssim/schema';
 import { type Db, submissions, simResults, eq } from '@syssim/db';
-import { getStorage, storageKey } from '@syssim/jobs';
+import { getStorage, storageKey } from '../storage';
 
 /** Standard PDF fonts are WinAnsi only: fold typography down to ASCII. */
 const ascii = (s: string) =>

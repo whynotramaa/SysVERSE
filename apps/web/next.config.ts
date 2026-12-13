@@ -1,8 +1,8 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  transpilePackages: ['@syssim/schema', '@syssim/engine', '@syssim/content', '@syssim/ydoc', '@syssim/db', '@syssim/jobs', '@kitionstage/tessera'],
-  serverExternalPackages: ['pg-boss', 'postgres', '@aws-sdk/client-s3'],
+  transpilePackages: ['@syssim/schema', '@syssim/engine', '@syssim/content', '@syssim/ydoc', '@syssim/db', '@syssim/jobs', '@syssim/live', '@kitionstage/tessera'],
+  serverExternalPackages: ['postgres', '@aws-sdk/client-s3'],
   poweredByHeader: false,
   async headers() {
     const security = [

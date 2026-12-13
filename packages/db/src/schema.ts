@@ -7,6 +7,7 @@ import {
   boolean,
   jsonb,
   bigserial,
+  bigint,
   customType,
   primaryKey,
   index,
@@ -136,6 +137,8 @@ export const designs = pgTable(
     problemLevel: integer('problem_level'),
     /** Latest Yjs state, written by the collab server on a debounce. Source of truth while live. */
     yjsState: bytea('yjs_state'),
+    /** Highest doc_updates id already merged into yjs_state. */
+    yjsThrough: bigint('yjs_through', { mode: 'number' }).notNull().default(0),
     /** Plain JSON mirror of the canvas for listings, thumbnails and the API. */
     designJson: jsonb('design_json'),
     writeupJson: jsonb('writeup_json'),
@@ -257,6 +260,11 @@ export const submissions = pgTable(
     error: text('error'),
     competitionRoomId: text('competition_room_id'),
     teamId: text('team_id'),
+    /** Set when a function picks the grade up; a stale claim can be taken over. */
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    attempts: integer('attempts').notNull().default(0),
+    reviewAttempts: integer('review_attempts').notNull().default(0),
+    reviewDueAt: timestamp('review_due_at', { withTimezone: true }),
     createdAt: created(),
     gradedAt: timestamp('graded_at', { withTimezone: true }),
   },
@@ -369,5 +377,67 @@ export const reports = pgTable('reports', {
   targetId: text('target_id').notNull(),
   reason: text('reason').notNull(),
   status: text('status').$type<'open' | 'actioned' | 'dismissed'>().notNull().default('open'),
+  createdAt: created(),
+});
+
+/* ------------------------------------------------------------------ */
+/*  Live sync over HTTP (no long-lived servers)                        */
+/* ------------------------------------------------------------------ */
+
+/** Yjs updates not yet folded into designs.yjs_state. Clients long-poll by id. */
+export const docUpdates = pgTable(
+  'doc_updates',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    docName: text('doc_name').notNull(),
+    update: bytea('update').notNull(),
+    userId: text('user_id'),
+    at: timestamp('at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index('doc_updates_doc').on(t.docName, t.id)],
+);
+
+/** Latest awareness (presence, cursor, selection) per Yjs client. */
+export const docAwareness = pgTable(
+  'doc_awareness',
+  {
+    docName: text('doc_name').notNull(),
+    clientId: bigint('client_id', { mode: 'number' }).notNull(),
+    userId: text('user_id').notNull(),
+    update: bytea('update').notNull(),
+    at: timestamp('at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.docName, t.clientId] }), index('doc_awareness_at').on(t.docName, t.at)],
+);
+
+/** Room broadcasts. `team` scopes competition events; null goes to everyone who may see it. */
+export const roomEvents = pgTable(
+  'room_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    roomId: text('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    team: text('team'),
+    scoped: boolean('scoped').notNull().default(false),
+    message: jsonb('message').notNull(),
+    at: timestamp('at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index('room_events_room').on(t.roomId, t.id)],
+);
+
+export const roomPresence = pgTable(
+  'room_presence',
+  {
+    roomId: text('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    seenAt: timestamp('seen_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.userId] })],
+);
+
+/** Small private files (PDF reports, compressed sim results) when no S3 bucket is configured. */
+export const blobs = pgTable('blobs', {
+  key: text('key').primaryKey(),
+  contentType: text('content_type').notNull(),
+  body: bytea('body').notNull(),
   createdAt: created(),
 });

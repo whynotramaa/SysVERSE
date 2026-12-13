@@ -19,6 +19,7 @@ jobs:
       APP_URL: http://localhost:3000
       COLLAB_SECRET: ci-collab-secret-ci-collab-secret
       KEY_ENCRYPTION_SECRET: ci-key-secret-ci-key-secret-ci
+      CRON_SECRET: ci-cron-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,6 +28,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: |
+          for d in syssim_test syssim_test_live syssim_test_grader; do
+            PGPASSWORD=syssim psql -h localhost -U syssim -d syssim -c "create database $d"
+          done
       - run: pnpm db:migrate
       - run: pnpm test
       - run: pnpm build

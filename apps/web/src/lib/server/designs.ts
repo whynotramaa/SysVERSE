@@ -42,9 +42,6 @@ export async function myDesigns(userId: string) {
   return { own: own.map((d) => ({ ...d, nodes: (d.designJson as Design | null)?.nodes.length ?? 0, designJson: undefined })), shared };
 }
 
-export function collabUrl() {
-  return process.env.NEXT_PUBLIC_COLLAB_URL ?? 'ws://localhost:4001';
-}
 
 export function collabSecret() {
   const s = process.env.COLLAB_SECRET;
@@ -52,9 +49,9 @@ export function collabSecret() {
   return s;
 }
 
-/** Five minutes is enough to finish a websocket handshake; the client refetches before reconnecting. */
+/** Sent with every sync request. An hour, after which the client fetches a fresh one (and the permission check runs again). */
 export function docToken(user: SessionUser, designId: string, role: DesignRole, room?: string | null) {
-  return signToken({ uid: user.id, name: user.name, doc: 'design:' + designId, role, room: room ?? null }, collabSecret(), 300);
+  return signToken({ uid: user.id, name: user.name, doc: 'design:' + designId, role, room: room ?? null }, collabSecret(), 3600);
 }
 
 export async function isMember(designId: string, userId: string) {
