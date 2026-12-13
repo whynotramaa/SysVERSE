@@ -246,3 +246,7 @@ p { margin: 0; }
 
 /* Avatars: portraits with a hairline ring, never initials. */
 .ss-avatar { display: block; border-radius: 50%; border: 1px solid var(--kit-border); background: var(--kit-surface); object-fit: cover; flex: none; }
+
+/* Filled buttons flip their fill for the outcome; outline buttons recolour their text and border. */
+.kui-button[data-variant='primary'][data-state='success']:is(:hover, :not(:hover)) { background: var(--ss-ok); border-color: var(--ss-ok); color: #fff; filter: none; }
+.kui-button[data-variant='primary'][data-state='error']:is(:hover, :not(:hover)) { background: var(--ss-bad); border-color: var(--ss-bad); color: #fff; filter: none; }

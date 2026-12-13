@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { emptyDesign, type Design, type Writeup } from '@syssim/schema';
-import { Button, MenuItem, TextInput, Alert, CommentsPanel, Modal, ModalContent, ModalHeader, ModalTitle, ModalBody, Select, Field, useConfirm } from '@kitionstage/tessera/ui';
+import { Button, MenuItem, TextInput, Alert, CommentsPanel, Modal, ModalContent, ModalHeader, ModalTitle, ModalBody, Select, Field, useConfirm, toast } from '@kitionstage/tessera/ui';
 import { SendIcon, GitBranchIcon, Share2Icon, ClockIcon, FlagIcon, CodeIcon, TrashIcon } from '@kitionstage/tessera/icons/react';
 import { diffDesigns, applyWriteup } from '@syssim/ydoc';
 import { Editor, type EditorCtx } from '@/components/editor/Editor';
@@ -108,14 +108,23 @@ export function DesignClient(p: Props) {
               extra={
                 <>
                   {p.me && <MenuItem icon={GitBranchIcon} label="Fork a copy" onSelect={fork} />}
-                  <MenuItem icon={CodeIcon} label="Copy embed code" onSelect={() => navigator.clipboard.writeText(`<iframe src="${location.origin}/embed/${p.id}" width="100%" height="560" style="border:0" loading="lazy"></iframe>`)} />
+                  <MenuItem icon={CodeIcon} label="Copy embed code" onSelect={() =>
+                      navigator.clipboard
+                        .writeText(`<iframe src="${location.origin}/embed/${p.id}" width="100%" height="560" style="border:0" loading="lazy"></iframe>`)
+                        .then(() => toast.success('Embed code copied'), () => toast.error('Could not reach the clipboard'))
+                    }
+                  />
                   {p.me && p.role !== 'owner' && (
                     <MenuItem
                       icon={FlagIcon}
                       label="Report this design"
                       onSelect={async () => {
                         const reason = prompt('What is wrong with this design?');
-                        if (reason) await api(`/api/designs/${p.id}/report`, { method: 'POST', json: { reason } }).catch((e) => setErr(e.message));
+                        if (!reason) return;
+                        await api(`/api/designs/${p.id}/report`, { method: 'POST', json: { reason } }).then(
+                          () => toast.success('Reported. An admin will look at it.'),
+                          (e: Error) => toast.error(e.message),
+                        );
                       }}
                     />
                   )}
@@ -299,6 +308,7 @@ function Versions({ designId, canEdit, ctx }: { designId: string; canEdit: boole
                       const snap = await fetchSnap(s.id);
                       edit.replace(ctx.doc, snap.design);
                       if (snap.writeup) applyWriteup(ctx.doc, snap.writeup, 'local-edit');
+                      toast.success('Version restored', { description: 'Undo brings back what was there.' });
                     }}
                   >
                     Restore

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { INTERVIEW_STAGES, Scenario as ScenarioSchema, type ChaosEvent, type RoomRole, type StageId } from '@syssim/schema';
 import { designHashOf } from '@syssim/engine';
 import { UserAvatar } from '@/components/UserAvatar';
-import { Button, Select, Alert, Tag, Segmented, Textarea, Field, useConfirm } from '@kitionstage/tessera/ui';
+import { Button, Select, Alert, Tag, Segmented, Textarea, Field, useConfirm, toast } from '@kitionstage/tessera/ui';
 import { PlayIcon, PauseIcon, CopyIcon, ZapIcon, TrashIcon, ArrowLeftRightIcon, LockIcon, EyeIcon, ClipboardCheckIcon, ExternalLinkIcon } from '@kitionstage/tessera/icons/react';
 import { Editor, type EditorCtx } from '@/components/editor/Editor';
 import { CallPanel } from '@/components/rooms/CallPanel';
@@ -448,6 +448,7 @@ function Scorecard({ roomId, me, info, live, hostId, ended }: { roomId: string; 
     try {
       await api(`/api/rooms/${roomId}/scorecard`, { method: 'POST', json: { candidateId: candidate, dimensions: dims, notes, recommendation: rec, end } });
       setMsg({ tone: 'success', text: end ? 'Saved. The interview has ended.' : 'Saved.' });
+      toast.success(end ? 'Scorecard saved, interview ended' : 'Scorecard saved');
       if (end) router.refresh();
     } catch (e) {
       setMsg({ tone: 'danger', text: (e as Error).message });

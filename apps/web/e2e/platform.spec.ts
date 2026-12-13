@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signIn } from './helpers';
 
 test('a missing page is a real 404 with a way out', async ({ page }) => {
   const r = await page.goto('/this-page-does-not-exist');
@@ -29,5 +30,18 @@ test('buttons are at least 40px tall by default and motion respects reduced-moti
   expect(h).toBeGreaterThanOrEqual(40);
   const dur = await page.locator('main').first().evaluate((e) => getComputedStyle(e).animationDuration);
   expect(parseFloat(dur)).toBeLessThanOrEqual(0.001);
+  await ctx.close();
+});
+
+test('saving shows a success state on the button and a toast, and avatars are portraits not initials', async ({ browser }) => {
+  const { ctx, page } = await signIn(browser, 'states');
+  await page.goto('/settings');
+  const save = page.getByRole('button', { name: 'Save profile' });
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('data-state', 'success');
+  await expect(page.getByText('Profile saved')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save profile' })).toBeVisible({ timeout: 5000 });
+  const avatar = page.locator('header img.ss-avatar');
+  await expect(avatar).toHaveAttribute('src', /^data:image\/svg\+xml,/);
   await ctx.close();
 });

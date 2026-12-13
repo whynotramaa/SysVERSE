@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Button, TextInput, Textarea, Select, Field, Alert } from '@kitionstage/tessera/ui';
+import { Button, TextInput, Textarea, Select, Field, Alert, useConfirm, toast } from '@kitionstage/tessera/ui';
 import { useAction } from '@/lib/client/action';
 import { UserAvatar } from '@/components/UserAvatar';
 
@@ -27,6 +27,17 @@ export function SettingsClient({ user, plan, limits }: { user: { id: string; nam
   const loadKeys = () => api('/api/keys', 'GET').then(setKeys).catch(() => {});
   useEffect(() => void loadKeys(), []);
 
+  const confirm = useConfirm();
+  const removeKey = async (p: P) => {
+    if (!(await confirm({ title: `Remove your ${PROVIDER[p]} key?`, message: 'Writeup reviews fall back to the free model until you add another.', confirmLabel: 'Remove', variant: 'danger' }))) return;
+    try {
+      await api('/api/keys', 'DELETE', { provider: p });
+      toast.success('Key removed');
+      await loadKeys();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const profile = useAction();
   const keyAct = useAction();
   const saveProfile = () => profile.run(() => api('/api/me', 'PATCH', { name, handle, bio }), { success: 'Profile saved' }).then(() => setMsg(null));
@@ -67,7 +78,7 @@ export function SettingsClient({ user, plan, limits }: { user: { id: string; nam
                 <span>
                   {PROVIDER[k.provider]} <span className="mono ss-muted">…{k.last4}</span>
                 </span>
-                <Button size="sm" variant="ghost" onClick={async () => { await api('/api/keys', 'DELETE', { provider: k.provider }); await loadKeys(); }}>
+                <Button size="sm" variant="ghost" onClick={() => removeKey(k.provider)}>
                   Remove
                 </Button>
               </li>
