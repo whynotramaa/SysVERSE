@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button, Segmented, Tag, Alert, Textarea } from '@kitionstage/tessera/ui';
+import { Button, Segmented, Tag, Alert, Textarea, TextInput } from '@kitionstage/tessera/ui';
 
 const api = async (url: string, method = 'GET', json?: unknown) => {
   const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined });
@@ -10,7 +10,8 @@ const api = async (url: string, method = 'GET', json?: unknown) => {
   return j;
 };
 
-type Tab = 'reports' | 'problems' | 'models';
+type Tab = 'reports' | 'problems' | 'models' | 'users';
+interface Person { id: string; name: string; email: string; handle: string; planId: string }
 interface Report { id: string; kind: 'design' | 'comment'; targetId: string; reason: string; status: 'open' | 'actioned' | 'dismissed'; createdAt: string; reporter: string | null }
 interface Prob { slug: string; version: number; published: boolean; builtIn: boolean; title: string; harness: boolean | null }
 interface Model { version: string; active: boolean; note: string; createdAt: string }
@@ -20,6 +21,8 @@ export function AdminClient() {
   const [reports, setReports] = useState<Report[]>([]);
   const [probs, setProbs] = useState<Prob[]>([]);
   const [models, setModels] = useState<Model[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [q, setQ] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ slug: string; text: string } | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -29,10 +32,11 @@ export function AdminClient() {
       if (tab === 'reports') setReports(await api('/api/admin/reports'));
       if (tab === 'problems') setProbs(await api('/api/admin/problems'));
       if (tab === 'models') setModels(await api('/api/admin/models'));
+      if (tab === 'users') setPeople(await api(`/api/admin/users?q=${encodeURIComponent(q)}`));
     } catch (e) {
       setErr((e as Error).message);
     }
-  }, [tab]);
+  }, [tab, q]);
   useEffect(() => void load(), [load]);
   const act = async (fn: () => Promise<unknown>) => {
     setErr(null);
@@ -48,7 +52,7 @@ export function AdminClient() {
     <main className="ss-page">
       <div className="ss-stack" style={{ ['--gap' as string]: '16px', marginBottom: 40 }}>
         <h1>Admin</h1>
-        <Segmented<Tab> label="Section" value={tab} onChange={setTab} segments={[{ value: 'reports', label: 'Reports' }, { value: 'problems', label: 'Problems' }, { value: 'models', label: 'Models' }]} />
+        <Segmented<Tab> label="Section" value={tab} onChange={setTab} segments={[{ value: 'reports', label: 'Reports' }, { value: 'problems', label: 'Problems' }, { value: 'models', label: 'Models' }, { value: 'users', label: 'People' }]} />
       </div>
       {err && <Alert tone="danger" title={err} />}
 
@@ -154,6 +158,29 @@ export function AdminClient() {
             </li>
           ))}
         </ul>
+      )}
+
+      {tab === 'users' && (
+        <>
+          <p className="ss-small ss-muted" style={{ marginBottom: 12 }}>Nothing is for sale yet, so Pro is granted here by hand.</p>
+          <TextInput aria-label="Search people" placeholder="Search by email or handle" value={q} onChange={(e) => setQ(e.target.value)} data-testid="user-search" />
+          <ul className="ss-list" style={{ marginTop: 16 }}>
+            {people.map((u) => (
+              <li key={u.id} className="ss-list-row" style={{ gridTemplateColumns: '1fr auto' }}>
+                <div className="ss-stack" style={{ ['--gap' as string]: '4px' }}>
+                  <h3>{u.name}</h3>
+                  <span className="ss-small ss-muted">{u.email} · @{u.handle}</span>
+                </div>
+                <div className="ss-row">
+                  <Tag tone={u.planId === 'pro' ? 'info' : 'neutral'}>{u.planId}</Tag>
+                  <Button size="sm" variant="secondary" onClick={() => act(() => api('/api/admin/users', 'PATCH', { userId: u.id, planId: u.planId === 'pro' ? 'free' : 'pro' }))}>
+                    {u.planId === 'pro' ? 'Make free' : 'Make Pro'}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </main>
   );

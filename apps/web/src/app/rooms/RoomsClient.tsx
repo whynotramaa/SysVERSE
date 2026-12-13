@@ -146,7 +146,7 @@ export function RoomsClient({ problems }: { problems: { slug: string; title: str
               {({ id }: { id: string }) => (
                 <Select id={id} value={priv ? 'private' : 'open'} onChange={(e) => setPriv(e.target.value === 'private')} data-testid="room-visibility">
                   <option value="open">Open: anyone with the code can join</option>
-                  <option value="private">Private: hidden from listings (Pro)</option>
+                  <option value="private">Private: hidden from listings (Pro, not on sale yet)</option>
                 </Select>
               )}
             </Field>

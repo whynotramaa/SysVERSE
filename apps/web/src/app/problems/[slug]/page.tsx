@@ -140,7 +140,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
           <div className="ss-card ss-stack">
             <h3>Start</h3>
             <StartButtons slug={p.slug} title={p.title} levels={p.levels.map((l) => ({ level: l.level, label: l.label }))} signedIn={!!user} />
-            {!canGrade && <Alert tone="info" title="Graded submissions need Pro" description="Building and running it in the browser is free and unlimited." action={<Link href="/pricing">See plans</Link>} />}
+            {!canGrade && <Alert tone="info" title="Graded submissions need Pro" description="Pro is not on sale yet. Building and running it in the browser is free and unlimited." action={<Link href="/pricing">See plans</Link>} />}
           </div>
           {drafts.length > 0 && (
             <div className="ss-aside-section">

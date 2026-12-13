@@ -1,7 +1,8 @@
 import 'server-only';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { randomToken, sha256, users, sessions, magicLinks, oauthAccounts, plans, eq, and, gt, isNull, sql, type PlanLimits } from '@syssim/db';
+import { randomToken, sha256, users, sessions, loginCodes, plans, eq, and, gt, lt, sql, type PlanLimits } from '@syssim/db';
 import { db } from './db';
 
 export const SESSION_COOKIE = 'syssim_session';
@@ -67,7 +68,7 @@ export async function endSession() {
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'user';
 
-/** Find or create the user for an email (magic link or OAuth). */
+/** Find or create the user for an email that just proved it owns the address. */
 export async function ensureUser(email: string, name?: string | null, avatarUrl?: string | null) {
   const e = email.trim().toLowerCase();
   const [found] = await db().select().from(users).where(sql`lower(${users.email}) = ${e}`);
@@ -87,31 +88,37 @@ export async function ensureUser(email: string, name?: string | null, avatarUrl?
   return u;
 }
 
-export async function createMagicLink(email: string, redirectTo: string | null) {
-  const token = randomToken();
-  await db().insert(magicLinks).values({ tokenHash: sha256(token), email: email.trim().toLowerCase(), redirectTo, expiresAt: new Date(Date.now() + 15 * 60_000) });
-  return token;
+const CODE_TTL_MS = 10 * 60_000;
+const MAX_GUESSES = 5;
+const codeHash = (email: string, code: string) => sha256(`${email}:${code}`);
+
+/** A fresh six digit code for this email. Replaces any pending one and resets the guess counter. */
+export async function createLoginCode(email: string) {
+  const e = email.trim().toLowerCase();
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const expiresAt = new Date(Date.now() + CODE_TTL_MS);
+  await db().insert(loginCodes).values({ email: e, codeHash: codeHash(e, code), expiresAt }).onConflictDoUpdate({ target: loginCodes.email, set: { codeHash: codeHash(e, code), attempts: 0, expiresAt, createdAt: new Date() } });
+  await db().delete(loginCodes).where(lt(loginCodes.expiresAt, new Date(Date.now() - 24 * 60 * 60_000)));
+  return code;
 }
 
-/** One use, 15 minutes. Marks the link used in the same statement that reads it. */
-export async function consumeMagicLink(token: string) {
+/**
+ * Checks a code. Every check burns one of five guesses before the comparison, so parallel requests
+ * can't get extra tries. A correct code is deleted and works once.
+ */
+export async function consumeLoginCode(email: string, code: string) {
+  const e = email.trim().toLowerCase();
   const [row] = await db()
-    .update(magicLinks)
-    .set({ usedAt: new Date() })
-    .where(and(eq(magicLinks.tokenHash, sha256(token)), isNull(magicLinks.usedAt), gt(magicLinks.expiresAt, new Date())))
+    .update(loginCodes)
+    .set({ attempts: sql`${loginCodes.attempts} + 1` })
+    .where(and(eq(loginCodes.email, e), gt(loginCodes.expiresAt, new Date()), lt(loginCodes.attempts, MAX_GUESSES)))
     .returning();
-  return row ?? null;
-}
-
-export async function linkOAuth(provider: string, providerAccountId: string, email: string, name: string | null, avatarUrl: string | null) {
-  const [acc] = await db()
-    .select()
-    .from(oauthAccounts)
-    .where(and(eq(oauthAccounts.provider, provider), eq(oauthAccounts.providerAccountId, providerAccountId)));
-  if (acc) return acc.userId;
-  const u = await ensureUser(email, name, avatarUrl);
-  await db().insert(oauthAccounts).values({ provider, providerAccountId, userId: u.id }).onConflictDoNothing();
-  return u.id;
+  if (!row) return false;
+  const given = Buffer.from(codeHash(e, code.trim()));
+  const want = Buffer.from(row.codeHash);
+  if (given.length !== want.length || !timingSafeEqual(given, want)) return false;
+  await db().delete(loginCodes).where(eq(loginCodes.email, e));
+  return true;
 }
 
 /** Only same-site paths survive a redirect. */

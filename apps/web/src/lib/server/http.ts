@@ -44,7 +44,7 @@ export function route<S extends z.ZodType | undefined, P = Record<string, string
   };
 }
 
-/** Fixed-window limiter for unauthenticated endpoints (magic link requests). Per process. */
+/** Fixed-window limiter for unauthenticated endpoints (sign-in code requests). Per process. */
 const windows = new Map<string, { n: number; until: number }>();
 export function limit(key: string, max: number, windowMs: number) {
   const now = Date.now();

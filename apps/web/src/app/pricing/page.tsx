@@ -43,7 +43,7 @@ export default function Pricing() {
           <tr>
             <th scope="row">Price</th>
             {plans.map((id) => (
-              <td key={id}>{id === 'free' ? 'Free' : 'Pricing to be announced'}</td>
+              <td key={id}>{id === 'free' ? 'Free' : 'Not on sale yet'}</td>
             ))}
           </tr>
           {rows.map((r) => (

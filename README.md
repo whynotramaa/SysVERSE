@@ -31,7 +31,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                                         # web :3000, collab :4001, grader :4002
 ```
 
-`STORAGE_DIR` must point to the same folder for web and grader. Without `RESEND_API_KEY`, the magic sign-in link is returned by the API in development so you can sign in without email.
+`STORAGE_DIR` must point to the same folder for web and grader. Without `RESEND_API_KEY`, the sign-in code is returned by the API in development so you can sign in without email. Sign-in is email plus a six digit code; there is no GitHub or Google login.
 
 ### Optional services
 
@@ -39,7 +39,6 @@ pnpm dev                                         # web :3000, collab :4001, grad
 | --- | --- |
 | Voice and video in rooms | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` |
 | Email sign-in and invites (Resend) | `RESEND_API_KEY`, `MAIL_FROM` |
-| GitHub and Google sign-in | the matching `*_CLIENT_ID` and `*_CLIENT_SECRET` |
 | Writeup review by an LLM | a provider key, sealed with `KEY_ENCRYPTION_SECRET` |
 
 Rooms work without LiveKit; the call panel just says it is off.

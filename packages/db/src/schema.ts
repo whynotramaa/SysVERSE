@@ -60,17 +60,6 @@ export const users = pgTable(
   (t) => [uniqueIndex('users_email').on(sql`lower(${t.email})`), uniqueIndex('users_handle').on(t.handle)],
 );
 
-export const oauthAccounts = pgTable(
-  'oauth_accounts',
-  {
-    provider: text('provider').notNull(), // github | google
-    providerAccountId: text('provider_account_id').notNull(),
-    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    createdAt: created(),
-  },
-  (t) => [primaryKey({ columns: [t.provider, t.providerAccountId] })],
-);
-
 /** Session ids are random 32-byte tokens; only their SHA-256 is stored. */
 export const sessions = pgTable(
   'sessions',
@@ -84,12 +73,12 @@ export const sessions = pgTable(
   (t) => [index('sessions_user').on(t.userId)],
 );
 
-export const magicLinks = pgTable('magic_links', {
-  tokenHash: text('token_hash').primaryKey(),
-  email: text('email').notNull(),
-  redirectTo: text('redirect_to'),
+/** One pending sign-in code per email. Only a hash is stored, and wrong guesses are counted. */
+export const loginCodes = pgTable('login_codes', {
+  email: text('email').primaryKey(),
+  codeHash: text('code_hash').notNull(),
+  attempts: integer('attempts').notNull().default(0),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  usedAt: timestamp('used_at', { withTimezone: true }),
   createdAt: created(),
 });
 
