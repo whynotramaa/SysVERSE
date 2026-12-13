@@ -28,6 +28,10 @@
 /* No drop shadows anywhere: anything that floats gets a hairline border instead. */
 :root, :root[data-color-scheme] {
   --kit-shadow-card: 0 0 0 1px var(--kit-border);
+  --kui-control-xs: 30px;
+  --kui-control-sm: 36px;
+  --kui-control-md: 42px;
+  --kui-control-lg: 50px;
   --kui-shadow-floating: 0 0 0 1px var(--kit-border);
   --kit-font-sans: 'Matter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ss-font-display: 'Season', 'Matter', ui-serif, Georgia, serif;
@@ -146,3 +150,13 @@ p { margin: 0; }
 .ss-price-plan { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--kit-text); }
 .ss-price-num { font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .ss-price-table th, .ss-price-table td { padding: 14px 8px; } .ss-price-table tbody th { width: auto; } }
+
+/* Buttons: default size was 30px, which read as tiny next to the 16px body. */
+.kui-button:not([data-size]) { height: 40px; padding: 0 18px; font-weight: 500; gap: 8px; transition: background .15s, border-color .15s, filter .15s; }
+.kui-button:not([data-size])[data-icon-only] { width: 40px; padding: 0; }
+.kui-button:hover:not(:disabled) { border-color: var(--kit-text-muted); }
+.kui-button[data-variant='primary']:hover:not(:disabled) { border-color: var(--kit-primary); }
+.kui-button[data-variant='ghost']:hover:not(:disabled) { border-color: transparent; }
+.kui-button:active:not(:disabled) { transform: translateY(1px); }
+.kui-button svg { width: 18px; height: 18px; }
+.kui-button[data-size='2xs'] svg, .kui-button[data-size='3xs'] svg { width: 14px; height: 14px; }
