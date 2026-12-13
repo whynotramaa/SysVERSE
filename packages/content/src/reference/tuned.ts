@@ -169,6 +169,90 @@ export const COSTS: Record<string, Record<string, { referenceCostUsd: number; bu
    "referenceCostUsd": 571257,
    "budgetUsdMonth": 780000
   }
+ },
+ "metrics-ingestion": {
+  "1": {
+   "referenceCostUsd": 53237,
+   "budgetUsdMonth": 72000
+  },
+  "2": {
+   "referenceCostUsd": 513876,
+   "budgetUsdMonth": 700000
+  },
+  "3": {
+   "referenceCostUsd": 2551874,
+   "budgetUsdMonth": 3500000
+  }
+ },
+ "photo-sharing": {
+  "1": {
+   "referenceCostUsd": 279642,
+   "budgetUsdMonth": 380000
+  },
+  "2": {
+   "referenceCostUsd": 2716169,
+   "budgetUsdMonth": 3700000
+  },
+  "3": {
+   "referenceCostUsd": 16304953,
+   "budgetUsdMonth": 23000000
+  }
+ },
+ "webhook-delivery": {
+  "1": {
+   "referenceCostUsd": 18084,
+   "budgetUsdMonth": 25000
+  },
+  "2": {
+   "referenceCostUsd": 143825,
+   "budgetUsdMonth": 200000
+  },
+  "3": {
+   "referenceCostUsd": 661280,
+   "budgetUsdMonth": 900000
+  }
+ },
+ "nearby-places": {
+  "1": {
+   "referenceCostUsd": 26464,
+   "budgetUsdMonth": 36000
+  },
+  "2": {
+   "referenceCostUsd": 195054,
+   "budgetUsdMonth": 270000
+  },
+  "3": {
+   "referenceCostUsd": 1440362,
+   "budgetUsdMonth": 2000000
+  }
+ },
+ "job-scheduler": {
+  "1": {
+   "referenceCostUsd": 10709,
+   "budgetUsdMonth": 15000
+  },
+  "2": {
+   "referenceCostUsd": 86921,
+   "budgetUsdMonth": 120000
+  },
+  "3": {
+   "referenceCostUsd": 412401,
+   "budgetUsdMonth": 560000
+  }
+ },
+ "live-scores": {
+  "1": {
+   "referenceCostUsd": 21785,
+   "budgetUsdMonth": 30000
+  },
+  "2": {
+   "referenceCostUsd": 247206,
+   "budgetUsdMonth": 340000
+  },
+  "3": {
+   "referenceCostUsd": 987072,
+   "budgetUsdMonth": 1400000
+  }
  }
 };
 
@@ -7489,6 +7573,3612 @@ export const TUNED: Record<string, Record<string, Design>> = {
      "label": "ap-south",
      "region": "ap-south",
      "x": 2780,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  }
+ },
+ "metrics-ingestion": {
+  "1": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "agents",
+     "kind": "client",
+     "label": "Agents + dashboards",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 20000,
+      "readRatio": 0.05
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 130,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "ingest",
+     "kind": "service",
+     "label": "Ingest API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 0.6,
+      "instances": 8,
+      "autoscale": true,
+      "minInstances": 8,
+      "maxInstances": 32,
+      "targetUtilization": 0.6,
+      "timeoutMs": 200,
+      "retries": 1,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "stream",
+     "kind": "queue",
+     "label": "Points stream",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 5,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "rollup",
+     "kind": "worker",
+     "label": "Rollup writers",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 7,
+      "processingMs": 2,
+      "concurrency": 128,
+      "autoscale": true,
+      "maxInstances": 72,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "tsdb",
+     "kind": "nosql",
+     "label": "Time series store",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 63,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "hot",
+     "kind": "cache",
+     "label": "Recent aggregates",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 32,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 30
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "agents",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "lb",
+     "target": "ingest",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "ingest",
+     "target": "stream",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "ingest",
+     "target": "hot",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e6",
+     "source": "ingest",
+     "target": "tsdb",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "stream",
+     "target": "rollup",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "rollup",
+     "target": "tsdb",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "2": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "agents",
+     "kind": "client",
+     "label": "Agents + dashboards",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 200000,
+      "readRatio": 0.05
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 130,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "ingest",
+     "kind": "service",
+     "label": "Ingest API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 0.6,
+      "instances": 79,
+      "autoscale": true,
+      "minInstances": 79,
+      "maxInstances": 316,
+      "targetUtilization": 0.6,
+      "timeoutMs": 200,
+      "retries": 1,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "stream",
+     "kind": "queue",
+     "label": "Points stream",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 38,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "rollup",
+     "kind": "worker",
+     "label": "Rollup writers",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 63,
+      "processingMs": 2,
+      "concurrency": 128,
+      "autoscale": true,
+      "maxInstances": 692,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "tsdb",
+     "kind": "nosql",
+     "label": "Time series store",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 583,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "hot",
+     "kind": "cache",
+     "label": "Recent aggregates",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 32,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 30
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "agents",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "lb",
+     "target": "ingest",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "ingest",
+     "target": "stream",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "ingest",
+     "target": "hot",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e6",
+     "source": "ingest",
+     "target": "tsdb",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "stream",
+     "target": "rollup",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "rollup",
+     "target": "tsdb",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "3": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "agents",
+     "kind": "client",
+     "label": "Agents + dashboards",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 1000000,
+      "readRatio": 0.05
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 130,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "ingest",
+     "kind": "service",
+     "label": "Ingest API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 0.6,
+      "instances": 393,
+      "autoscale": true,
+      "minInstances": 393,
+      "maxInstances": 1572,
+      "targetUtilization": 0.6,
+      "timeoutMs": 200,
+      "retries": 1,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "stream",
+     "kind": "queue",
+     "label": "Points stream",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 190,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "rollup",
+     "kind": "worker",
+     "label": "Rollup writers",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 313,
+      "processingMs": 2,
+      "concurrency": 128,
+      "autoscale": true,
+      "maxInstances": 2000,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "tsdb",
+     "kind": "nosql",
+     "label": "Time series store",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2771,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "hot",
+     "kind": "cache",
+     "label": "Recent aggregates",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 32,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 30
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "agents",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "lb",
+     "target": "ingest",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "ingest",
+     "target": "stream",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "ingest",
+     "target": "hot",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e6",
+     "source": "ingest",
+     "target": "tsdb",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "stream",
+     "target": "rollup",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "rollup",
+     "target": "tsdb",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  }
+ },
+ "photo-sharing": {
+  "1": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "users",
+     "kind": "client",
+     "label": "App users",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 10000,
+      "readRatio": 0.995,
+      "staticRatio": 0.7
+     }
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Image CDN",
+     "x": 0,
+     "y": 130,
+     "config": {
+      "cacheStatic": true,
+      "ttlSec": 604800
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 260,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Photo API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2.5,
+      "instances": 4,
+      "autoscale": true,
+      "minInstances": 4,
+      "maxInstances": 16,
+      "targetUtilization": 0.6,
+      "timeoutMs": 1000,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true
+     }
+    },
+    {
+     "id": "meta_cache",
+     "kind": "cache",
+     "label": "Metadata cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 64,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 3600
+     }
+    },
+    {
+     "id": "meta",
+     "kind": "nosql",
+     "label": "Photo metadata",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 4,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "blobs",
+     "kind": "object_storage",
+     "label": "Originals + sizes",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {}
+    },
+    {
+     "id": "resize_q",
+     "kind": "queue",
+     "label": "Resize jobs",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "resizers",
+     "kind": "worker",
+     "label": "Resizers",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 5,
+      "processingMs": 400,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 20,
+      "timeoutMs": 10000,
+      "retries": 2,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "users",
+     "target": "cdn",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "users",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "cdn",
+     "target": "blobs",
+     "kind": "origin",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "meta_cache",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "meta",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "api",
+     "target": "blobs",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "write"
+     ]
+    },
+    {
+     "id": "e9",
+     "source": "api",
+     "target": "resize_q",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e10",
+     "source": "resize_q",
+     "target": "resizers",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e11",
+     "source": "resizers",
+     "target": "blobs",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e12",
+     "source": "resizers",
+     "target": "meta",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "2": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "users",
+     "kind": "client",
+     "label": "App users",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 100000,
+      "readRatio": 0.995,
+      "staticRatio": 0.7
+     }
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Image CDN",
+     "x": 0,
+     "y": 130,
+     "config": {
+      "cacheStatic": true,
+      "ttlSec": 604800
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 260,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Photo API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2.5,
+      "instances": 34,
+      "autoscale": true,
+      "minInstances": 34,
+      "maxInstances": 136,
+      "targetUtilization": 0.6,
+      "timeoutMs": 1000,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true
+     }
+    },
+    {
+     "id": "meta_cache",
+     "kind": "cache",
+     "label": "Metadata cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 64,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 3600
+     }
+    },
+    {
+     "id": "meta",
+     "kind": "nosql",
+     "label": "Photo metadata",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 11,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "blobs",
+     "kind": "object_storage",
+     "label": "Originals + sizes",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {}
+    },
+    {
+     "id": "resize_q",
+     "kind": "queue",
+     "label": "Resize jobs",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "resizers",
+     "kind": "worker",
+     "label": "Resizers",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 53,
+      "processingMs": 400,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 212,
+      "timeoutMs": 10000,
+      "retries": 2,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "users",
+     "target": "cdn",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "users",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "cdn",
+     "target": "blobs",
+     "kind": "origin",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "meta_cache",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "meta",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "api",
+     "target": "blobs",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "write"
+     ]
+    },
+    {
+     "id": "e9",
+     "source": "api",
+     "target": "resize_q",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e10",
+     "source": "resize_q",
+     "target": "resizers",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e11",
+     "source": "resizers",
+     "target": "blobs",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e12",
+     "source": "resizers",
+     "target": "meta",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "3": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "users",
+     "kind": "client",
+     "label": "App users",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 600000,
+      "readRatio": 0.995,
+      "staticRatio": 0.7
+     }
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Image CDN",
+     "x": 0,
+     "y": 130,
+     "config": {
+      "cacheStatic": true,
+      "ttlSec": 604800
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 260,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Photo API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2.5,
+      "instances": 206,
+      "autoscale": true,
+      "minInstances": 206,
+      "maxInstances": 824,
+      "targetUtilization": 0.6,
+      "timeoutMs": 1000,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true
+     }
+    },
+    {
+     "id": "meta_cache",
+     "kind": "cache",
+     "label": "Metadata cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 64,
+      "clusterNodes": 2,
+      "replicas": 3,
+      "ttlSec": 3600
+     }
+    },
+    {
+     "id": "meta",
+     "kind": "nosql",
+     "label": "Photo metadata",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 360,
+      "nodeSize": "xlarge",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "blobs",
+     "kind": "object_storage",
+     "label": "Originals + sizes",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {}
+    },
+    {
+     "id": "resize_q",
+     "kind": "queue",
+     "label": "Resize jobs",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "resizers",
+     "kind": "worker",
+     "label": "Resizers",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 337,
+      "processingMs": 400,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 1348,
+      "timeoutMs": 10000,
+      "retries": 2,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "users",
+     "target": "cdn",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "users",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "cdn",
+     "target": "blobs",
+     "kind": "origin",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "meta_cache",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "meta",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "api",
+     "target": "blobs",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "write"
+     ]
+    },
+    {
+     "id": "e9",
+     "source": "api",
+     "target": "resize_q",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e10",
+     "source": "resize_q",
+     "target": "resizers",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e11",
+     "source": "resizers",
+     "target": "blobs",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e12",
+     "source": "resizers",
+     "target": "meta",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  }
+ },
+ "webhook-delivery": {
+  "1": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "emitters",
+     "kind": "client",
+     "label": "Product events + log readers",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 5000,
+      "readRatio": 0.15
+     }
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Internal LB",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "events",
+     "kind": "service",
+     "label": "Events API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 1.2,
+      "instances": 4,
+      "autoscale": true,
+      "minInstances": 4,
+      "maxInstances": 16,
+      "targetUtilization": 0.6,
+      "timeoutMs": 200,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true
+     }
+    },
+    {
+     "id": "log",
+     "kind": "nosql",
+     "label": "Delivery log",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 18,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "outbox",
+     "kind": "queue",
+     "label": "Delivery queue",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 72
+     }
+    },
+    {
+     "id": "deliver",
+     "kind": "worker",
+     "label": "Deliverers",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instances": 62,
+      "processingMs": 250,
+      "concurrency": 128,
+      "autoscale": true,
+      "maxInstances": 248,
+      "timeoutMs": 5000,
+      "retries": 5,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "endpoints",
+     "kind": "external_api",
+     "label": "Customer endpoints",
+     "x": 840,
+     "y": 0,
+     "config": {
+      "rateLimitRps": 17000,
+      "latencyMs": 250,
+      "failureRate": 0.02
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "emitters",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "lb",
+     "target": "events",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "events",
+     "target": "log",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "events",
+     "target": "outbox",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "outbox",
+     "target": "deliver",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "deliver",
+     "target": "endpoints",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e7",
+     "source": "deliver",
+     "target": "log",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "2": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "emitters",
+     "kind": "client",
+     "label": "Product events + log readers",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 40000,
+      "readRatio": 0.15
+     }
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Internal LB",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "events",
+     "kind": "service",
+     "label": "Events API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 1.2,
+      "instances": 29,
+      "autoscale": true,
+      "minInstances": 29,
+      "maxInstances": 116,
+      "targetUtilization": 0.6,
+      "timeoutMs": 200,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true
+     }
+    },
+    {
+     "id": "log",
+     "kind": "nosql",
+     "label": "Delivery log",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 136,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "outbox",
+     "kind": "queue",
+     "label": "Delivery queue",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 9,
+      "retentionHours": 72
+     }
+    },
+    {
+     "id": "deliver",
+     "kind": "worker",
+     "label": "Deliverers",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instances": 491,
+      "processingMs": 250,
+      "concurrency": 128,
+      "autoscale": true,
+      "maxInstances": 1964,
+      "timeoutMs": 5000,
+      "retries": 5,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "endpoints",
+     "kind": "external_api",
+     "label": "Customer endpoints",
+     "x": 840,
+     "y": 0,
+     "config": {
+      "rateLimitRps": 136000,
+      "latencyMs": 250,
+      "failureRate": 0.02
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "emitters",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "lb",
+     "target": "events",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "events",
+     "target": "log",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "events",
+     "target": "outbox",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "outbox",
+     "target": "deliver",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "deliver",
+     "target": "endpoints",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e7",
+     "source": "deliver",
+     "target": "log",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "3": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "emitters",
+     "kind": "client",
+     "label": "Product events + log readers",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 200000,
+      "readRatio": 0.15
+     }
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Internal LB",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "events",
+     "kind": "service",
+     "label": "Events API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 1.2,
+      "instances": 145,
+      "autoscale": true,
+      "minInstances": 145,
+      "maxInstances": 580,
+      "targetUtilization": 0.6,
+      "timeoutMs": 200,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true
+     }
+    },
+    {
+     "id": "log",
+     "kind": "nosql",
+     "label": "Delivery log",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 685,
+      "nodeSize": "large",
+      "replicationFactor": 3,
+      "consistency": "one"
+     }
+    },
+    {
+     "id": "outbox",
+     "kind": "queue",
+     "label": "Delivery queue",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "partitions": 41,
+      "retentionHours": 72
+     }
+    },
+    {
+     "id": "deliver",
+     "kind": "worker",
+     "label": "Deliverers",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instances": 2000,
+      "processingMs": 250,
+      "concurrency": 128,
+      "autoscale": true,
+      "maxInstances": 2000,
+      "timeoutMs": 5000,
+      "retries": 5,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "endpoints",
+     "kind": "external_api",
+     "label": "Customer endpoints",
+     "x": 840,
+     "y": 0,
+     "config": {
+      "rateLimitRps": 680000,
+      "latencyMs": 250,
+      "failureRate": 0.02
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "emitters",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "lb",
+     "target": "events",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "events",
+     "target": "log",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "events",
+     "target": "outbox",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "outbox",
+     "target": "deliver",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "deliver",
+     "target": "endpoints",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e7",
+     "source": "deliver",
+     "target": "log",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  }
+ },
+ "nearby-places": {
+  "1": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "people",
+     "kind": "client",
+     "label": "Map + search users",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 10000,
+      "readRatio": 0.995
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 130,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Places API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2,
+      "instances": 9,
+      "autoscale": true,
+      "minInstances": 9,
+      "maxInstances": 36,
+      "targetUtilization": 0.6,
+      "timeoutMs": 300,
+      "retries": 1,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "tiles",
+     "kind": "cache",
+     "label": "Tile results cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 128,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "eviction": "lfu",
+      "ttlSec": 1800
+     }
+    },
+    {
+     "id": "geo",
+     "kind": "search",
+     "label": "Geo index",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "shards": 2,
+      "replicas": 1,
+      "nodeSize": "xlarge"
+     }
+    },
+    {
+     "id": "places",
+     "kind": "sql",
+     "label": "Places + reviews",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "large",
+      "readReplicas": 2,
+      "shards": 1,
+      "shardKey": "tenant_id"
+     }
+    },
+    {
+     "id": "changes",
+     "kind": "queue",
+     "label": "Place changes",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "indexer",
+     "kind": "worker",
+     "label": "Indexers",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 2,
+      "processingMs": 15,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 8,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "people",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "api",
+     "target": "tiles",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e5",
+     "source": "api",
+     "target": "geo",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "places",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "write"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "changes",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "changes",
+     "target": "indexer",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e9",
+     "source": "indexer",
+     "target": "geo",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "2": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "people",
+     "kind": "client",
+     "label": "Map + search users",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 80000,
+      "readRatio": 0.995
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 130,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Places API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2,
+      "instances": 72,
+      "autoscale": true,
+      "minInstances": 72,
+      "maxInstances": 288,
+      "targetUtilization": 0.6,
+      "timeoutMs": 300,
+      "retries": 1,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "tiles",
+     "kind": "cache",
+     "label": "Tile results cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 128,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "eviction": "lfu",
+      "ttlSec": 1800
+     }
+    },
+    {
+     "id": "geo",
+     "kind": "search",
+     "label": "Geo index",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "shards": 10,
+      "replicas": 7,
+      "nodeSize": "xlarge"
+     }
+    },
+    {
+     "id": "places",
+     "kind": "sql",
+     "label": "Places + reviews",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "large",
+      "readReplicas": 2,
+      "shards": 1,
+      "shardKey": "tenant_id"
+     }
+    },
+    {
+     "id": "changes",
+     "kind": "queue",
+     "label": "Place changes",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "indexer",
+     "kind": "worker",
+     "label": "Indexers",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 25,
+      "processingMs": 15,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 100,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "people",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "api",
+     "target": "tiles",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e5",
+     "source": "api",
+     "target": "geo",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "places",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "write"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "changes",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "changes",
+     "target": "indexer",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e9",
+     "source": "indexer",
+     "target": "geo",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "3": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "people",
+     "kind": "client",
+     "label": "Map + search users",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 400000,
+      "readRatio": 0.995
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 130,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Places API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2,
+      "instances": 363,
+      "autoscale": true,
+      "minInstances": 363,
+      "maxInstances": 1452,
+      "targetUtilization": 0.6,
+      "timeoutMs": 300,
+      "retries": 1,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "tiles",
+     "kind": "cache",
+     "label": "Tile results cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 128,
+      "clusterNodes": 4,
+      "replicas": 4,
+      "eviction": "lfu",
+      "ttlSec": 1800
+     }
+    },
+    {
+     "id": "geo",
+     "kind": "search",
+     "label": "Geo index",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "shards": 50,
+      "replicas": 20,
+      "nodeSize": "xlarge"
+     }
+    },
+    {
+     "id": "places",
+     "kind": "sql",
+     "label": "Places + reviews",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "large",
+      "readReplicas": 2,
+      "shards": 5,
+      "shardKey": "tenant_id"
+     }
+    },
+    {
+     "id": "changes",
+     "kind": "queue",
+     "label": "Place changes",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "indexer",
+     "kind": "worker",
+     "label": "Indexers",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 92,
+      "processingMs": 15,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 368,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "people",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "api",
+     "target": "tiles",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e5",
+     "source": "api",
+     "target": "geo",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "places",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "write"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "changes",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "changes",
+     "target": "indexer",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e9",
+     "source": "indexer",
+     "target": "geo",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  }
+ },
+ "job-scheduler": {
+  "1": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "teams",
+     "kind": "client",
+     "label": "Internal teams",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 2000,
+      "readRatio": 0.4
+     }
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Internal LB",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Scheduler API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2,
+      "instances": 3,
+      "autoscale": true,
+      "minInstances": 3,
+      "maxInstances": 12,
+      "targetUtilization": 0.6,
+      "timeoutMs": 400,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true,
+      "dbPoolSize": 40
+     }
+    },
+    {
+     "id": "status",
+     "kind": "cache",
+     "label": "Job status cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 16,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 10
+     }
+    },
+    {
+     "id": "jobs",
+     "kind": "sql",
+     "label": "Jobs DB",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "xlarge",
+      "shards": 2,
+      "shardKey": "hash_id",
+      "readReplicas": 2,
+      "replication": "sync",
+      "readFromReplicas": false
+     }
+    },
+    {
+     "id": "due",
+     "kind": "queue",
+     "label": "Due jobs",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "runners",
+     "kind": "worker",
+     "label": "Runners",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 13,
+      "processingMs": 50,
+      "concurrency": 32,
+      "autoscale": true,
+      "maxInstances": 52,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "teams",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "api",
+     "target": "status",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e4",
+     "source": "api",
+     "target": "jobs",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e5",
+     "source": "api",
+     "target": "due",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "due",
+     "target": "runners",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e7",
+     "source": "runners",
+     "target": "jobs",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "2": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "teams",
+     "kind": "client",
+     "label": "Internal teams",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 20000,
+      "readRatio": 0.4
+     }
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Internal LB",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Scheduler API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2,
+      "instances": 30,
+      "autoscale": true,
+      "minInstances": 30,
+      "maxInstances": 120,
+      "targetUtilization": 0.6,
+      "timeoutMs": 400,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true,
+      "dbPoolSize": 40
+     }
+    },
+    {
+     "id": "status",
+     "kind": "cache",
+     "label": "Job status cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 16,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 10
+     }
+    },
+    {
+     "id": "jobs",
+     "kind": "sql",
+     "label": "Jobs DB",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "xlarge",
+      "shards": 13,
+      "shardKey": "hash_id",
+      "readReplicas": 2,
+      "replication": "sync",
+      "readFromReplicas": false
+     }
+    },
+    {
+     "id": "due",
+     "kind": "queue",
+     "label": "Due jobs",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 5,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "runners",
+     "kind": "worker",
+     "label": "Runners",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 129,
+      "processingMs": 50,
+      "concurrency": 32,
+      "autoscale": true,
+      "maxInstances": 516,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "teams",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "api",
+     "target": "status",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e4",
+     "source": "api",
+     "target": "jobs",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e5",
+     "source": "api",
+     "target": "due",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "due",
+     "target": "runners",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e7",
+     "source": "runners",
+     "target": "jobs",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "3": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "teams",
+     "kind": "client",
+     "label": "Internal teams",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 100000,
+      "readRatio": 0.4
+     }
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Internal LB",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Scheduler API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 2,
+      "instances": 149,
+      "autoscale": true,
+      "minInstances": 149,
+      "maxInstances": 596,
+      "targetUtilization": 0.6,
+      "timeoutMs": 400,
+      "retries": 1,
+      "circuitBreaker": true,
+      "idempotencyKeys": true,
+      "dbPoolSize": 40
+     }
+    },
+    {
+     "id": "status",
+     "kind": "cache",
+     "label": "Job status cache",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 16,
+      "clusterNodes": 2,
+      "replicas": 1,
+      "ttlSec": 10
+     }
+    },
+    {
+     "id": "jobs",
+     "kind": "sql",
+     "label": "Jobs DB",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "xlarge",
+      "shards": 54,
+      "shardKey": "hash_id",
+      "readReplicas": 2,
+      "replication": "sync",
+      "readFromReplicas": false
+     }
+    },
+    {
+     "id": "due",
+     "kind": "queue",
+     "label": "Due jobs",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 24,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "runners",
+     "kind": "worker",
+     "label": "Runners",
+     "x": 1260,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 653,
+      "processingMs": 50,
+      "concurrency": 32,
+      "autoscale": true,
+      "maxInstances": 2000,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "teams",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "api",
+     "target": "status",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e4",
+     "source": "api",
+     "target": "jobs",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e5",
+     "source": "api",
+     "target": "due",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "due",
+     "target": "runners",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e7",
+     "source": "runners",
+     "target": "jobs",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  }
+ },
+ "live-scores": {
+  "1": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "fans",
+     "kind": "client",
+     "label": "Fans",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 20000,
+      "readRatio": 0.999
+     }
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Edge cache",
+     "x": 0,
+     "y": 130,
+     "config": {
+      "cacheStatic": true,
+      "cacheApiReads": true,
+      "ttlSec": 2
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 260,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Scores API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 0.8,
+      "instances": 8,
+      "autoscale": true,
+      "minInstances": 8,
+      "maxInstances": 32,
+      "targetUtilization": 0.6,
+      "timeoutMs": 150,
+      "retries": 0,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "scores",
+     "kind": "cache",
+     "label": "Live scores",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 8,
+      "clusterNodes": 2,
+      "replicas": 3,
+      "ttlSec": 5
+     }
+    },
+    {
+     "id": "feed",
+     "kind": "queue",
+     "label": "Score updates",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "apply",
+     "kind": "worker",
+     "label": "Update appliers",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 2,
+      "processingMs": 5,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 8,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "games",
+     "kind": "sql",
+     "label": "Games + events",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "xlarge",
+      "readReplicas": 1,
+      "shards": 1,
+      "shardKey": "hash_id"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "fans",
+     "target": "cdn",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "fans",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "cdn",
+     "target": "lb",
+     "kind": "origin",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "scores",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "feed",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "feed",
+     "target": "apply",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e9",
+     "source": "apply",
+     "target": "games",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e10",
+     "source": "apply",
+     "target": "scores",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "2": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "fans",
+     "kind": "client",
+     "label": "Fans",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 250000,
+      "readRatio": 0.999
+     }
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Edge cache",
+     "x": 0,
+     "y": 130,
+     "config": {
+      "cacheStatic": true,
+      "cacheApiReads": true,
+      "ttlSec": 2
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 260,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Scores API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 0.8,
+      "instances": 89,
+      "autoscale": true,
+      "minInstances": 89,
+      "maxInstances": 356,
+      "targetUtilization": 0.6,
+      "timeoutMs": 150,
+      "retries": 0,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "scores",
+     "kind": "cache",
+     "label": "Live scores",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 8,
+      "clusterNodes": 2,
+      "replicas": 3,
+      "ttlSec": 5
+     }
+    },
+    {
+     "id": "feed",
+     "kind": "queue",
+     "label": "Score updates",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "apply",
+     "kind": "worker",
+     "label": "Update appliers",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 2,
+      "processingMs": 5,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 12,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "games",
+     "kind": "sql",
+     "label": "Games + events",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "xlarge",
+      "readReplicas": 1,
+      "shards": 1,
+      "shardKey": "hash_id"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "fans",
+     "target": "cdn",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "fans",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "cdn",
+     "target": "lb",
+     "kind": "origin",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "scores",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "feed",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "feed",
+     "target": "apply",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e9",
+     "source": "apply",
+     "target": "games",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e10",
+     "source": "apply",
+     "target": "scores",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
+     "y": -60,
+     "w": 1100,
+     "h": 760
+    }
+   ]
+  },
+  "3": {
+   "schemaVersion": 1,
+   "nodes": [
+    {
+     "id": "fans",
+     "kind": "client",
+     "label": "Fans",
+     "x": 0,
+     "y": 0,
+     "config": {
+      "rps": 1000000,
+      "readRatio": 0.999
+     }
+    },
+    {
+     "id": "cdn",
+     "kind": "cdn",
+     "label": "Edge cache",
+     "x": 0,
+     "y": 130,
+     "config": {
+      "cacheStatic": true,
+      "cacheApiReads": true,
+      "ttlSec": 2
+     }
+    },
+    {
+     "id": "dns",
+     "kind": "dns",
+     "label": "DNS",
+     "x": 0,
+     "y": 260,
+     "config": {}
+    },
+    {
+     "id": "lb",
+     "kind": "lb",
+     "label": "Load balancer",
+     "x": 420,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "healthCheckIntervalSec": 2
+     }
+    },
+    {
+     "id": "api",
+     "kind": "service",
+     "label": "Scores API",
+     "x": 630,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "vcpu": 8,
+      "cpuMsPerRequest": 0.8,
+      "instances": 353,
+      "autoscale": true,
+      "minInstances": 353,
+      "maxInstances": 1412,
+      "targetUtilization": 0.6,
+      "timeoutMs": 150,
+      "retries": 0,
+      "circuitBreaker": true
+     }
+    },
+    {
+     "id": "scores",
+     "kind": "cache",
+     "label": "Live scores",
+     "x": 840,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "memoryGB": 8,
+      "clusterNodes": 7,
+      "replicas": 5,
+      "ttlSec": 5
+     }
+    },
+    {
+     "id": "feed",
+     "kind": "queue",
+     "label": "Score updates",
+     "x": 840,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "partitions": 2,
+      "retentionHours": 24
+     }
+    },
+    {
+     "id": "apply",
+     "kind": "worker",
+     "label": "Update appliers",
+     "x": 1050,
+     "y": 0,
+     "parentId": "r1",
+     "config": {
+      "instances": 4,
+      "processingMs": 5,
+      "concurrency": 16,
+      "autoscale": true,
+      "maxInstances": 40,
+      "timeoutMs": 1000,
+      "retries": 3,
+      "backoff": "exponential"
+     }
+    },
+    {
+     "id": "games",
+     "kind": "sql",
+     "label": "Games + events",
+     "x": 1050,
+     "y": 130,
+     "parentId": "r1",
+     "config": {
+      "instanceSize": "xlarge",
+      "readReplicas": 1,
+      "shards": 2,
+      "shardKey": "hash_id"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "source": "fans",
+     "target": "cdn",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e2",
+     "source": "fans",
+     "target": "dns",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e3",
+     "source": "cdn",
+     "target": "lb",
+     "kind": "origin",
+     "protocol": "http"
+    },
+    {
+     "id": "e4",
+     "source": "dns",
+     "target": "lb",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e5",
+     "source": "lb",
+     "target": "api",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e6",
+     "source": "api",
+     "target": "scores",
+     "kind": "sync",
+     "protocol": "http",
+     "classes": [
+      "read"
+     ]
+    },
+    {
+     "id": "e7",
+     "source": "api",
+     "target": "feed",
+     "kind": "async",
+     "protocol": "http"
+    },
+    {
+     "id": "e8",
+     "source": "feed",
+     "target": "apply",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e9",
+     "source": "apply",
+     "target": "games",
+     "kind": "sync",
+     "protocol": "http"
+    },
+    {
+     "id": "e10",
+     "source": "apply",
+     "target": "scores",
+     "kind": "sync",
+     "protocol": "http"
+    }
+   ],
+   "groups": [
+    {
+     "id": "r1",
+     "kind": "region",
+     "label": "us-east",
+     "region": "us-east",
+     "x": 380,
      "y": -60,
      "w": 1100,
      "h": 760

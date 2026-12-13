@@ -14,7 +14,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "harness": "tsx src/harness-cli.ts",
-    "tune": "tsx src/tune-cli.ts"
+    "tune": "tsx src/tune-cli.ts",
+    "diag": "tsx src/diag.ts"
   },
   "dependencies": {
     "@syssim/schema": "workspace:*",

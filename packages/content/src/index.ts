@@ -12,6 +12,12 @@ import { paymentsLedger } from './problems/payments-ledger';
 import { notificationFanout } from './problems/notification-fanout';
 import { leaderboard } from './problems/leaderboard';
 import { webCrawler } from './problems/web-crawler';
+import { metricsIngestion } from './problems/metrics-ingestion';
+import { photoSharing } from './problems/photo-sharing';
+import { webhookDelivery } from './problems/webhook-delivery';
+import { nearbyPlaces } from './problems/nearby-places';
+import { jobScheduler } from './problems/job-scheduler';
+import { liveScores } from './problems/live-scores';
 
 /** Ordered roughly by difficulty: the first few are free. */
 export const PROBLEM_INPUTS = [
@@ -20,11 +26,17 @@ export const PROBLEM_INPUTS = [
   newsFeed,
   searchAutocomplete,
   leaderboard,
+  liveScores,
+  photoSharing,
   chat,
+  nearbyPlaces,
   notificationFanout,
   ticketBooking,
   videoUpload,
   paymentsLedger,
+  metricsIngestion,
+  webhookDelivery,
+  jobScheduler,
   webCrawler,
   rideMatching,
 ];

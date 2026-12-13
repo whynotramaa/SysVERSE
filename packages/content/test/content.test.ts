@@ -6,9 +6,9 @@ import { PROBLEMS, LESSONS, runHarness } from '../src/index';
 import { TUNED, COSTS } from '../src/reference/tuned';
 
 describe('problem library', () => {
-  it('has twelve problems with unique slugs and complete levels', () => {
-    expect(PROBLEMS).toHaveLength(12);
-    expect(new Set(PROBLEMS.map((p) => p.slug)).size).toBe(12);
+  it('has eighteen problems with unique slugs and complete levels', () => {
+    expect(PROBLEMS).toHaveLength(18);
+    expect(new Set(PROBLEMS.map((p) => p.slug)).size).toBe(18);
     for (const p of PROBLEMS) {
       expect(p.levels.length).toBeGreaterThanOrEqual(3);
       expect(p.hiddenScenarios.length).toBeGreaterThan(0);

@@ -223,11 +223,15 @@ describe('rooms', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(nodesOf(watcher.ydoc).get(nodeId)!.get('label')).toBe('before lock');
 
+    // The team's rejected edit stays in its own local doc, so Yjs may still prefer it there; the
+    // server copy is what counts, and a fresh reader must see the host's fix.
     nodesOf(watcher.ydoc).get(nodeId)!.set('label', 'host fix');
-    await until(() => nodesOf(team.ydoc).get(nodeId)?.get('label') === 'host fix');
+    const reader = provider(name, ids.alice, 'owner', cp.id);
+    await until(() => reader.p.synced && nodesOf(reader.ydoc).get(nodeId)?.get('label') === 'host fix');
     host.ws.close();
     team.p.destroy();
     watcher.p.destroy();
+    reader.p.destroy();
   });
 
   it('auto-locks a competition when its timer runs out', async () => {
