@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Button, TextInput, Textarea, Select, Field, Alert } from '@kitionstage/tessera/ui';
+import { useAction } from '@/lib/client/action';
 
 const api = async (url: string, method: string, json?: unknown) => {
   const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined });
@@ -25,24 +26,16 @@ export function SettingsClient({ user, plan, limits }: { user: { name: string; h
   const loadKeys = () => api('/api/keys', 'GET').then(setKeys).catch(() => {});
   useEffect(() => void loadKeys(), []);
 
-  const saveProfile = async () => {
-    try {
-      await api('/api/me', 'PATCH', { name, handle, bio });
-      setMsg({ tone: 'success', text: 'Saved.' });
-    } catch (e) {
-      setMsg({ tone: 'danger', text: (e as Error).message });
-    }
-  };
-  const saveKey = async () => {
-    try {
+  const profile = useAction();
+  const keyAct = useAction();
+  const saveProfile = () => profile.run(() => api('/api/me', 'PATCH', { name, handle, bio }), { success: 'Profile saved' }).then(() => setMsg(null));
+  const saveKey = () =>
+    keyAct.run(async () => {
       await api('/api/keys', 'PUT', { provider, key });
       setKey('');
       setKmsg({ tone: 'success', text: 'Key saved. It is encrypted and only the last four characters are shown.' });
       await loadKeys();
-    } catch (e) {
-      setKmsg({ tone: 'danger', text: (e as Error).message });
-    }
-  };
+    }, { success: 'Key saved' });
 
   return (
     <main className="ss-page ss-page-narrow">
@@ -57,7 +50,7 @@ export function SettingsClient({ user, plan, limits }: { user: { name: string; h
         <Field label="Handle">{({ id }: { id: string }) => <TextInput id={id} value={handle} onChange={(e) => setHandle(e.target.value)} />}</Field>
         <Field label="Bio">{({ id }: { id: string }) => <Textarea id={id} value={bio} onChange={(e) => setBio(e.target.value)} autoSize={{ minRows: 3, maxRows: 8 }} maxLength={400} />}</Field>
         <div>
-          <Button variant="primary" onClick={saveProfile}>Save profile</Button>
+          <Button variant="primary" onClick={saveProfile} {...profile.props}>{profile.state === 'success' ? 'Saved' : 'Save profile'}</Button>
         </div>
         {msg && <Alert tone={msg.tone} title={msg.text} />}
       </section>
@@ -92,7 +85,7 @@ export function SettingsClient({ user, plan, limits }: { user: { name: string; h
         </Field>
         <Field label="API key">{({ id }: { id: string }) => <TextInput id={id} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />}</Field>
         <div>
-          <Button variant="secondary" onClick={saveKey} disabled={key.trim().length < 12}>Save key</Button>
+          <Button variant="secondary" onClick={saveKey} disabled={key.trim().length < 12} {...keyAct.props}>{keyAct.state === 'success' ? 'Saved' : 'Save key'}</Button>
         </div>
         {kmsg && <Alert tone={kmsg.tone} title={kmsg.text} />}
       </section>

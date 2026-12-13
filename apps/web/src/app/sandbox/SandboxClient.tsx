@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Button, MenuItem, useConfirm } from '@kitionstage/tessera/ui';
+import { Button, MenuItem, useConfirm, toast } from '@kitionstage/tessera/ui';
 import { SaveIcon, SendIcon, RotateCcwIcon } from '@kitionstage/tessera/icons/react';
 import { emptyDesign, BUILTIN_SCENARIOS, Scenario as ScenarioSchema, type Design, type Scenario } from '@syssim/schema';
 import { Editor } from '@/components/editor/Editor';
@@ -67,7 +67,8 @@ export function SandboxClient({ problem, level, signedIn, from }: { problem: Cli
                     const r = await fetch('/api/designs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, design, writeup, problemSlug: problem?.slug ?? null, level: problem ? level : null }) });
                     const j = await r.json();
                     setBusy(null);
-                    if (!r.ok) return setErr(j.error);
+                    if (!r.ok) return toast.error(j.error ?? 'Could not save the design'), setErr(j.error);
+                    toast.success('Design saved');
                     localStorage.removeItem(key);
                     router.push(`/d/${j.id}`);
                   }}
@@ -87,7 +88,8 @@ export function SandboxClient({ problem, level, signedIn, from }: { problem: Cli
                       const r = await fetch('/api/submissions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ problemSlug: problem.slug, level, design, writeup }) });
                       const j = await r.json();
                       setBusy(null);
-                      if (!r.ok) return setErr(j.error);
+                      if (!r.ok) return toast.error(j.error ?? 'Could not submit'), setErr(j.error);
+                      toast.success('Submitted for grading');
                       router.push(`/submissions/${j.id}`);
                     }}
                     data-testid="submit"

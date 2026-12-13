@@ -462,7 +462,7 @@ function CanvasInner(props: Props) {
         onConnect={onConnect}
         onSelectionChange={(_: OnSelectionChangeParams) => {}}
         fitView
-        fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+        fitViewOptions={{ padding: typeof window !== 'undefined' && window.innerWidth > 900 ? { top: '40px', right: '40px', bottom: '40px', left: '200px' } : { top: '40px', right: '24px', bottom: '90px', left: '24px' }, maxZoom: 1 }}
         minZoom={0.1}
         maxZoom={2}
         deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}

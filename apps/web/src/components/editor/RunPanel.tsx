@@ -82,7 +82,7 @@ export function RunPanel({ scenarios, state, setState, onRun, slos, extraActions
           ))}
         </Select>
         {onRun && (
-          <Button variant="primary" size="sm" onClick={() => onRun(state.scenarioId)} loading={state.running} disabled={!canRun || state.running} data-testid="run-button">
+          <Button variant="primary" size="sm" onClick={() => onRun(state.scenarioId)} loading={state.running} disabled={!canRun || state.running} data-testid="run-button" data-run={state.running ? 'running' : state.error ? 'failed' : r ? (okAvail === false || okP99 === false || okStale === false || okLoss === false || okLag === false ? 'missed' : 'met') : undefined} style={{ ['--p' as string]: `${Math.round(state.progress * 100)}%` }}>
             <PlayIcon size={14} /> {state.running ? `Running ${Math.round(state.progress * 100)}%` : runLabel}
           </Button>
         )}

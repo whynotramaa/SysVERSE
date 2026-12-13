@@ -160,3 +160,86 @@ p { margin: 0; }
 .kui-button:active:not(:disabled) { transform: translateY(1px); }
 .kui-button svg { width: 18px; height: 18px; }
 .kui-button[data-size='2xs'] svg, .kui-button[data-size='3xs'] svg { width: 14px; height: 14px; }
+
+/* ---------- Motion system ----------
+   One easing curve, three durations. Everything that animates uses these, and
+   everything stops under prefers-reduced-motion. State is shown by border and
+   colour change, never by shadow. */
+:root {
+  --ss-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ss-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ss-dur-1: 120ms;
+  --ss-dur-2: 220ms;
+  --ss-dur-3: 420ms;
+}
+
+@keyframes ss-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ss-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ss-pop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes ss-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@keyframes ss-ring { 0% { outline-offset: 0; outline-color: currentColor; } 100% { outline-offset: 8px; outline-color: transparent; } }
+@keyframes ss-pulse-border { 0%, 100% { border-color: var(--kit-border); } 50% { border-color: var(--kit-text-muted); } }
+@keyframes ss-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes ss-spin { to { transform: rotate(360deg); } }
+
+/* Pages ease in; lists stagger their rows. */
+.ss-page, .ss-landing, .ss-state { animation: ss-rise var(--ss-dur-3) var(--ss-ease) both; }
+.ss-state { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; max-width: 560px; padding-top: 120px; }
+.ss-eyebrow { font-size: 13px; font-weight: 500; color: var(--kit-text-muted); letter-spacing: .02em; }
+.ss-list > *, .ss-grid > .ss-card-link, .ss-steps > li { animation: ss-rise var(--ss-dur-3) var(--ss-ease) both; }
+.ss-list > *:nth-child(1), .ss-grid > :nth-child(1), .ss-steps > :nth-child(1) { animation-delay: 0ms; }
+.ss-list > *:nth-child(2), .ss-grid > :nth-child(2), .ss-steps > :nth-child(2) { animation-delay: 40ms; }
+.ss-list > *:nth-child(3), .ss-grid > :nth-child(3), .ss-steps > :nth-child(3) { animation-delay: 80ms; }
+.ss-list > *:nth-child(4), .ss-grid > :nth-child(4), .ss-steps > :nth-child(4) { animation-delay: 120ms; }
+.ss-list > *:nth-child(5), .ss-grid > :nth-child(5) { animation-delay: 160ms; }
+.ss-list > *:nth-child(n+6), .ss-grid > :nth-child(n+6) { animation-delay: 200ms; }
+
+/* Surfaces respond to the pointer with border, not shadow. */
+.ss-card-link { transition: border-color var(--ss-dur-1) var(--ss-ease), background var(--ss-dur-1) var(--ss-ease), transform var(--ss-dur-2) var(--ss-ease); }
+.ss-card-link:hover { transform: translateY(-2px); border-color: var(--kit-text); }
+.ss-card-link:active { transform: translateY(0); }
+.ss-list-row { transition: background var(--ss-dur-1) var(--ss-ease), padding var(--ss-dur-2) var(--ss-ease); }
+.ss-list-row:hover { padding-left: 16px; }
+
+/* Links: underline grows in. Nav: active item gets a border chip. */
+.ss-page p a, .ss-brief a { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--ss-dur-1); }
+.ss-nav a { transition: color var(--ss-dur-1), background var(--ss-dur-1); }
+.ss-nav a:hover { color: var(--kit-text); background: var(--kit-surface-muted); text-decoration: none; }
+.ss-nav a[aria-current='page'] { color: var(--kit-text); background: var(--kit-surface-muted); }
+
+/* Focus: one clear ring everywhere, keyboard only. */
+:focus-visible { outline: 2px solid var(--kit-text); outline-offset: 2px; border-radius: var(--kit-radius-control); }
+.kui-button:focus-visible, .ss-btn:focus-visible { outline-offset: 3px; }
+
+/* Buttons: press, busy, success and failure are all visible states. */
+.kui-button, .ss-btn { transition: background var(--ss-dur-1) var(--ss-ease), border-color var(--ss-dur-1) var(--ss-ease), color var(--ss-dur-1) var(--ss-ease), transform var(--ss-dur-1) var(--ss-ease), filter var(--ss-dur-1); }
+.kui-button:active:not(:disabled), .ss-btn:active { transform: scale(0.975); }
+.kui-button[aria-busy='true'] { cursor: progress; }
+.ss-btn[data-state='success'], .kui-button[data-state='success'] { border-color: var(--ss-ok); color: var(--ss-ok); animation: ss-pop var(--ss-dur-3) var(--ss-ease); }
+.ss-btn[data-state='error'], .kui-button[data-state='error'] { border-color: var(--ss-bad); color: var(--ss-bad); animation: ss-shake var(--ss-dur-3) var(--ss-ease); }
+
+/* Inputs: border darkens on hover, thickens on focus. */
+.kui-input, .kui-textarea, .kui-select { transition: border-color var(--ss-dur-1) var(--ss-ease); }
+.kui-input:hover, .kui-textarea:hover, .kui-select:hover { border-color: var(--kit-text-muted); }
+
+/* Skeletons shimmer, with colour only. */
+.ss-skel-stack { display: flex; flex-direction: column; gap: 16px; }
+.ss-skel-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 24px; }
+.kui-skeleton { background: linear-gradient(90deg, var(--kit-surface-muted) 30%, var(--kit-border) 50%, var(--kit-surface-muted) 70%); background-size: 200% 100%; animation: ss-shimmer 1.6s linear infinite; }
+
+/* Status chips pulse while something is live. */
+.ss-live { display: inline-flex; align-items: center; gap: 6px; }
+.ss-live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ss-ok); animation: ss-ring 1.6s var(--ss-ease) infinite; outline: 2px solid var(--ss-ok); }
+.ss-live[data-tone='bad']::before { background: var(--ss-bad); outline-color: var(--ss-bad); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .ss-card-link:hover, .ss-list-row:hover { transform: none; padding-left: 8px; }
+}
+
+/* Link-style buttons, used by the landing page and the state pages. */
+.ss-btn { display: inline-flex; align-items: center; height: 52px; padding: 0 28px; font-size: 16px; gap: 8px; border-radius: var(--kit-radius-control); border: 1px solid var(--kit-text-muted); color: var(--kit-text); font-weight: 500; background: transparent; transition: border-color .15s, background .15s, opacity .15s; }
+.ss-btn:hover { text-decoration: none; border-color: var(--kit-text); }
+.ss-btn:active { transform: translateY(1px); }
+.ss-btn-primary { background: var(--kit-primary); color: var(--kit-primary-text); border-color: var(--kit-primary); }
+.ss-btn-primary:hover { opacity: .88; }

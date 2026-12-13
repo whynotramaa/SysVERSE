@@ -53,3 +53,12 @@
 .ss-cursors { position: absolute; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
 .ss-cursor { position: absolute; top: 0; left: 0; transition: transform 80ms linear; }
 .ss-cursor span { position: absolute; left: 14px; top: 12px; background: var(--c); color: white; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+
+/* Node state changes fade between borders; trouble breathes so it is noticed without sound or shadow. */
+.ss-node { transition: border-color var(--ss-dur-2) var(--ss-ease), background-color var(--ss-dur-2) var(--ss-ease); }
+@keyframes ss-node-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+.ss-node { animation: ss-node-in var(--ss-dur-2) var(--ss-ease) both; }
+.ss-canvas .react-flow__edge-path { transition: stroke var(--ss-dur-2) var(--ss-ease), stroke-width var(--ss-dur-2) var(--ss-ease); }
+
+@keyframes ss-node-alarm { 0%, 100% { border-color: var(--ss-bad); } 50% { border-color: color-mix(in srgb, var(--ss-bad) 25%, var(--kit-border)); } }
+.ss-node.band-down, .ss-node.band-sat { animation: ss-node-alarm 1.4s var(--ss-ease-in-out) infinite; }

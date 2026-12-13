@@ -37,3 +37,16 @@
 .ss-issue-list { margin: 4px 0 0; padding-left: 18px; }
 .ss-linkbtn { all: unset; color: var(--kit-primary); cursor: pointer; text-decoration: underline; }
 @media (max-width: 1200px) { .ss-run-body { grid-template-columns: 1fr; } .ss-run-summary { flex-direction: row; flex-wrap: wrap; } .ss-stat { min-width: 140px; } }
+
+/* Run button: shows progress while it runs, then the verdict until the next run. */
+.ss-run-bar .kui-button[data-run] { position: relative; overflow: hidden; }
+.ss-run-bar .kui-button[data-run='running']::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p, 0%); background: var(--kit-primary-text); transition: width var(--ss-dur-1) linear; }
+.ss-run-bar .kui-button[data-run='met'] { border-color: var(--ss-ok); animation: ss-pop var(--ss-dur-3) var(--ss-ease); }
+.ss-run-bar .kui-button[data-run='missed'] { border-color: var(--ss-bad); animation: ss-shake var(--ss-dur-3) var(--ss-ease); }
+.ss-run-bar .kui-button[data-run='failed'] { border-color: var(--ss-bad); }
+
+/* Results arrive in order instead of all at once. */
+.ss-stat { animation: ss-rise var(--ss-dur-3) var(--ss-ease) both; }
+.ss-stat:nth-child(2) { animation-delay: 30ms; } .ss-stat:nth-child(3) { animation-delay: 60ms; } .ss-stat:nth-child(4) { animation-delay: 90ms; }
+.ss-stat:nth-child(5) { animation-delay: 120ms; } .ss-stat:nth-child(6) { animation-delay: 150ms; } .ss-stat:nth-child(7) { animation-delay: 180ms; } .ss-stat:nth-child(8) { animation-delay: 210ms; }
+.ss-run-body { animation: ss-fade var(--ss-dur-3) var(--ss-ease) both; }

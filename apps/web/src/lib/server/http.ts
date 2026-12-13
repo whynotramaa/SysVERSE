@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { SubmitError } from '@syssim/jobs';
 import { getUser, type SessionUser } from './auth';
+import { isSameOrigin } from '../origin';
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -18,6 +19,7 @@ export function route<S extends z.ZodType | undefined, P = Record<string, string
 ) {
   return async (req: Request, ctx: { params: Promise<P> }) => {
     try {
+      if (!isSameOrigin(req, process.env.APP_ORIGINS?.split(',').map((x) => x.trim()).filter(Boolean))) throw new HttpError(403, 'Cross-site request blocked.', 'forbidden');
       const user = await getUser();
       if (opts.auth && !user) throw new HttpError(401, 'Sign in first.', 'unauthorized');
       let body: unknown = undefined;

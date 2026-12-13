@@ -2,12 +2,6 @@
 .ss-hero { padding: 120px 0 96px; display: flex; flex-direction: column; gap: 28px; align-items: flex-start; border-bottom: 1px solid var(--kit-border); }
 .ss-hero-title { font-family: var(--ss-font-display); font-size: clamp(36px, 5vw, 60px); line-height: 1.08; font-weight: 400; letter-spacing: -0.03em; max-width: 18ch; }
 .ss-hero-lede { font-size: 20px; line-height: 1.55; color: var(--kit-text-muted); max-width: 40em; }
-.ss-eyebrow { font-size: 13px; font-weight: 500; color: var(--kit-text-muted); letter-spacing: .02em; }
-.ss-btn { display: inline-flex; align-items: center; height: 52px; padding: 0 28px; font-size: 16px; gap: 8px; border-radius: var(--kit-radius-control); border: 1px solid var(--kit-text-muted); color: var(--kit-text); font-weight: 500; background: transparent; transition: border-color .15s, background .15s, opacity .15s; }
-.ss-btn:hover { text-decoration: none; border-color: var(--kit-text); }
-.ss-btn:active { transform: translateY(1px); }
-.ss-btn-primary { background: var(--kit-primary); color: var(--kit-primary-text); border-color: var(--kit-primary); }
-.ss-btn-primary:hover { opacity: .88; }
 .ss-land-section { padding: 96px 0 0; }
 .ss-land-section > h2 { margin-bottom: 40px; font-size: 32px; }
 .ss-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--kit-border); }

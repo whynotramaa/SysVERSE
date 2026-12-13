@@ -1,3 +1,3 @@
 'use client';
 // Tessera components rendered from server components need a client boundary.
-export { Tag, Alert, Avatar, Empty, Result, Divider } from '@kitionstage/tessera/ui';
+export { Tag, Alert, Avatar, Empty, Result, Divider, Skeleton } from '@kitionstage/tessera/ui';
