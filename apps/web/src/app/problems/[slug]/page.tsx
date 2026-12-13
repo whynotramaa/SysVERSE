@@ -46,7 +46,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
         </Link>
       </div>
       <div className="ss-problem">
-        <div className="ss-stack" style={{ ['--gap' as string]: '16px' }}>
+        <div className="ss-stack" style={{ ['--gap' as string]: '36px' }}>
           <div className="ss-stack" style={{ ['--gap' as string]: '8px' }}>
             <div className="ss-row">
               <h1>{p.title}</h1>
@@ -56,17 +56,17 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
           </div>
           <p className="ss-prose">{p.prompt}</p>
           {p.functional.length > 0 && (
-            <section>
-              <h3 style={{ marginBottom: 6 }}>Functional requirements</h3>
-              <ul className="ss-prose" style={{ margin: 0, paddingLeft: 20 }}>
+            <section className="ss-section">
+              <h3>Functional requirements</h3>
+              <ul className="ss-prose ss-reqs" style={{ margin: 0, paddingLeft: 20 }}>
                 {p.functional.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
             </section>
           )}
-          <section>
-            <h3 style={{ marginBottom: 6 }}>Service-level objectives</h3>
+          <section className="ss-section">
+            <h3>Service-level objectives</h3>
             <dl className="ss-kv">
               <dt>p99 latency</dt>
               <dd>≤ {p.slos.p99Ms} ms</dd>
@@ -94,34 +94,34 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
               <dd>{p.regions.join(', ')}</dd>
             </dl>
           </section>
-          <section>
-            <h3 style={{ marginBottom: 6 }}>Levels</h3>
-            <table className="ss-table" aria-label="Levels">
-              <thead>
-                <tr>
-                  <th>Level</th>
-                  <th>Traffic</th>
-                  <th>Budget</th>
-                  <th>Hidden scenarios</th>
-                </tr>
-              </thead>
-              <tbody>
-                {p.levels.map((l) => (
-                  <tr key={l.level}>
-                    <td>
-                      {l.level}. {l.label}
-                    </td>
-                    <td className="ss-num">{l.baseRps.toLocaleString()} rps</td>
-                    <td className="ss-num">${l.budgetUsdMonth.toLocaleString()}/mo</td>
-                    <td>{l.hiddenScenarios && p.hiddenScenarioCount ? `${p.hiddenScenarioCount}` : 'none'}</td>
+          <section className="ss-section">
+            <h3>Levels</h3>
+            <div className="ss-table-frame">
+              <table className="ss-table" aria-label="Levels">
+                <thead>
+                  <tr>
+                    <th>Level</th>
+                    <th className="ss-num">Peak traffic</th>
+                    <th className="ss-num">Budget / mo</th>
+                    <th className="ss-num" title="Hidden failure scenarios added when you submit">Hidden tests</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {p.levels.map((l) => (
+                    <tr key={l.level}>
+                      <td>Level {l.level}</td>
+                      <td className="ss-num">{l.baseRps.toLocaleString('en-US')} rps</td>
+                      <td className="ss-num">${l.budgetUsdMonth.toLocaleString('en-US')}</td>
+                      <td className="ss-num">{l.hiddenScenarios && p.hiddenScenarioCount ? p.hiddenScenarioCount : 'None'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
-          <section>
-            <h3 style={{ marginBottom: 6 }}>Visible scenarios</h3>
-            <ul className="ss-stack" style={{ listStyle: 'none', padding: 0, margin: 0, ['--gap' as string]: '6px' }}>
+          <section className="ss-section">
+            <h3>Visible scenarios</h3>
+            <ul className="ss-stack" style={{ listStyle: 'none', padding: 0, margin: 0, ['--gap' as string]: '10px' }}>
               {p.scenarios.map((s) => (
                 <li key={s.id}>
                   <strong>{s.name}.</strong> <span className="ss-muted">{s.description}</span>
@@ -129,8 +129,8 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
               ))}
             </ul>
           </section>
-          <section>
-            <h3 style={{ marginBottom: 6 }}>Scoring</h3>
+          <section className="ss-section">
+            <h3>Scoring</h3>
             <p className="ss-small ss-muted">
               SLOs {p.rubric.slo} · resilience {p.rubric.resilience} · cost {p.rubric.cost} · estimates {p.rubric.estimates} · writeup {p.rubric.writeup}. To pass, every visible scenario meets the SLOs, the design stays within budget, no error-level check fails, and hidden scenarios score at least 60%.
             </p>
@@ -140,7 +140,17 @@ export default async function ProblemPage({ params }: { params: Promise<{ slug: 
           <div className="ss-card ss-stack">
             <h3>Start</h3>
             <StartButtons slug={p.slug} title={p.title} levels={p.levels.map((l) => ({ level: l.level, label: l.label }))} signedIn={!!user} />
-            {!canGrade && <Alert tone="info" title="Graded submissions need Pro" description="Pro is not on sale yet. Building and running it in the browser is free and unlimited." action={<Link href="/pricing">See plans</Link>} />}
+            {!canGrade && (
+              <Alert
+                tone="info"
+                title="Graded submissions need Pro"
+                description={
+                  <>
+                    Pro is not on sale yet. Building and running it in the browser is free and unlimited. <Link href="/pricing">See plans</Link>
+                  </>
+                }
+              />
+            )}
           </div>
           {drafts.length > 0 && (
             <div className="ss-aside-section">
